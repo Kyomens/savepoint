@@ -40,6 +40,7 @@ export default function EntryForm({ game, entry, loggedIn }) {
   const [review, setReview] = useState(entry?.review || '');
   const [spoiler, setSpoiler] = useState(!!entry?.has_spoiler);
   const [scope, setScope] = useState(entry?.spoiler_scope || '');
+  const [finishedAt, setFinishedAt] = useState(entry?.finished_at || '');
   const [openReview, setOpenReview] = useState(!!entry?.review);
   const [msg, setMsg] = useState('');
   const [pending, startTransition] = useTransition();
@@ -61,10 +62,15 @@ export default function EntryForm({ game, entry, loggedIn }) {
     fd.set('slug', game.slug);
     fd.set('status', next.status ?? status);
     fd.set('rating', next.rating ?? rating);
-    fd.set('review', next.review ?? review);
-    if (next.spoiler ?? spoiler) {
-      fd.set('has_spoiler', 'on');
-      fd.set('spoiler_scope', next.scope ?? scope);
+    fd.set('finished_at', next.finishedAt ?? finishedAt);
+    // O texto só vai junto quando a pessoa clica em "Publicar review"
+    if (next.publish) {
+      fd.set('publish', '1');
+      fd.set('review', review);
+      if (spoiler) {
+        fd.set('has_spoiler', 'on');
+        fd.set('spoiler_scope', scope);
+      }
     }
     setMsg('');
     startTransition(async () => {
@@ -81,11 +87,24 @@ export default function EntryForm({ game, entry, loggedIn }) {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
           {STATUSES.map(([id, label]) => (
             <button key={id} type="button" aria-pressed={status === id} className={`btn ${status === id ? 'btn-accent' : ''}`} style={{ fontSize: 14, padding: 10 }}
-              onClick={() => { const s = status === id ? '' : id; setStatus(s); save({ status: s }); }}>
+              onClick={() => {
+                const s = status === id ? '' : id;
+                const d = s === 'zerado' ? new Date().toLocaleDateString('en-CA') : '';
+                setStatus(s);
+                setFinishedAt(d);
+                save({ status: s, finishedAt: d });
+              }}>
               {label}
             </button>
           ))}
         </div>
+        {status === 'zerado' && (
+          <label className="form-label" style={{ marginTop: 12 }}>
+            Quando você zerou?
+            <input className="field" type="date" value={finishedAt} max={new Date().toLocaleDateString('en-CA')}
+              onChange={(e) => { setFinishedAt(e.target.value); if (!e.target.value || e.target.value >= '1970-01-01') save({ finishedAt: e.target.value }); }} />
+          </label>
+        )}
       </div>
       <div>
         <p className="small muted" style={{ fontWeight: 600, marginBottom: 4 }}>
@@ -117,7 +136,7 @@ export default function EntryForm({ game, entry, loggedIn }) {
               </div>
             </div>
           )}
-          <button type="button" className="btn btn-accent" disabled={pending} onClick={() => save()}>
+          <button type="button" className="btn btn-accent" disabled={pending} onClick={() => save({ publish: true })}>
             {pending ? 'Salvando…' : 'Publicar review'}
           </button>
         </div>

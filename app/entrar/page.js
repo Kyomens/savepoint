@@ -25,6 +25,7 @@ export default function EntrarPage({ searchParams }) {
           </label>
           <SubmitButton pendingText="Entrando…">Entrar</SubmitButton>
         </form>
+        <Link href="/esqueci-senha" className="small" style={{ color: 'var(--accent-text)' }}>Esqueci minha senha</Link>
         <p className="muted small">
           Ainda não tem conta? <Link href="/cadastro" style={{ color: 'var(--accent-text)' }}>Cadastre-se</Link>
         </p>

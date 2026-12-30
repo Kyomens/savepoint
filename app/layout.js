@@ -6,6 +6,9 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 const grotesk = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600', '700'], variable: '--font-grotesk' });
 
 export const metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://savepoint-kyomens.vercel.app'),
+  openGraph: { siteName: 'Savepoint', locale: 'pt_BR', type: 'website' },
+  twitter: { card: 'summary_large_image' },
   title: { default: 'Savepoint', template: '%s · Savepoint' },
   description: 'Seu diário de jogos: avalie, escreva reviews, siga amigos e participe da comunidade de cada jogo.',
 };

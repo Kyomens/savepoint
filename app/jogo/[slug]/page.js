@@ -126,7 +126,7 @@ export default async function JogoPage({ params, searchParams }) {
             <span className="stack" style={{ flex: '1 1 240px', gap: 2 }}>
               <span style={{ fontWeight: 700, color: 'var(--strong)' }}>Comunidade de {game.name}</span>
               <span className="muted" style={{ fontSize: 14 }}>
-                Tire dúvidas, poste prints e encontre gente pra jogar junto{postsToday ? ` · ${postsToday} posts novos hoje` : ''}
+                Tire dúvidas, poste prints e encontre gente pra jogar junto{postsToday ? ` · ${postsToday} ${postsToday === 1 ? 'post novo' : 'posts novos'} hoje` : ''}
               </span>
             </span>
             <span style={{ fontWeight: 600, fontSize: 14, color: 'var(--accent-text)' }}>Entrar →</span>

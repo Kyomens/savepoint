@@ -5,9 +5,15 @@ import { createClient } from '@/lib/supabase/server';
 export async function GET(request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
+  const recovery = searchParams.get('tipo') === 'senha';
   if (code) {
     const supabase = createClient();
-    await supabase.auth.exchangeCodeForSession(code);
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (recovery && !error) return NextResponse.redirect(`${origin}/nova-senha`);
+  }
+  if (recovery) {
+    const msg = 'Esse link expirou ou foi aberto em outro navegador. Peça um novo.';
+    return NextResponse.redirect(`${origin}/esqueci-senha?erro=${encodeURIComponent(msg)}`);
   }
   return NextResponse.redirect(`${origin}/editar-perfil?bemvindo=1`);
 }

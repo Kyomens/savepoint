@@ -432,3 +432,13 @@ details.spoiler[open] summary { display: none; }
   .favorites-grid { gap: 12px; }
   .crop-area { height: 260px; }
 }
+
+/* ================= Atualização 03: cabeçalho no celular ================= */
+@media (max-width: 640px) {
+  .header-inner { gap: 10px 12px; padding: 10px 16px; }
+  .header-right { display: contents; }
+  .logo { margin-right: auto; }
+  .nav { order: 3; width: auto; gap: 16px; }
+  .nav a { padding: 8px 0; }
+  .search { order: 4; flex: 1 1 100px; width: auto; min-width: 0; padding: 4px 12px; }
+}

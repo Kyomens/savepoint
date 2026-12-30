@@ -16,7 +16,9 @@ export async function generateMetadata({ params }) {
   return { title: params.username };
 }
 
-const TABS = [['geral', 'Visão geral'], ...STATUS_ORDER, ['reviews', 'Reviews']];
+// 'sem' = jogos com nota ou review, mas sem status escolhido
+const SECTIONS = [...STATUS_ORDER, ['sem', 'Só avaliados']];
+const TABS = [['geral', 'Visão geral'], ...SECTIONS, ['reviews', 'Reviews']];
 const PREVIEW = 8;
 
 export default async function PerfilPage({ params, searchParams }) {
@@ -29,7 +31,7 @@ export default async function PerfilPage({ params, searchParams }) {
   const favIds = (person.top_games || []).slice(0, 3);
 
   const [{ data: entries }, { count: followers }, { count: followingCount }, relation, favGames, stats, plats] = await Promise.all([
-    supabase.from('game_entries').select('id, status, rating, review, has_spoiler, updated_at, game_id, games(slug, name, cover_url)')
+    supabase.from('game_entries').select('id, status, rating, review, has_spoiler, updated_at, finished_at, game_id, games(slug, name, cover_url)')
       .eq('user_id', person.id).order('updated_at', { ascending: false }).limit(1000),
     supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', person.id),
     supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', person.id),
@@ -51,9 +53,9 @@ export default async function PerfilPage({ params, searchParams }) {
 
   const all = (entries || []).filter((e) => e.games);
   const ratingOf = new Map(all.map((e) => [e.game_id, e.rating]));
-  const byStatus = Object.fromEntries(STATUS_ORDER.map(([id]) => [id, all.filter((e) => e.status === id)]));
+  const byStatus = Object.fromEntries(SECTIONS.map(([id]) => [id, all.filter((e) => (e.status || 'sem') === id)]));
   const year = new Date().getFullYear();
-  const thisYear = byStatus.zerado.filter((e) => new Date(e.updated_at).getFullYear() === year).length;
+  const thisYear = byStatus.zerado.filter((e) => e.finished_at?.startsWith(String(year))).length;
   const reviewCount = all.filter((e) => e.review).length;
   const mutual = relation.iFollow && relation.followsMe;
   const earned = earnedBadges(stats);
@@ -95,7 +97,7 @@ export default async function PerfilPage({ params, searchParams }) {
       <p className="empty">Nada por aqui ainda.</p>
     );
   } else {
-    const sections = STATUS_ORDER.filter(([id]) => byStatus[id].length);
+    const sections = SECTIONS.filter(([id]) => byStatus[id].length);
     content = (
       <div className="stack" style={{ gap: 40 }}>
         {sections.length === 0 && (
@@ -197,7 +199,7 @@ export default async function PerfilPage({ params, searchParams }) {
       <div className="container page layout">
         <div className="main" style={{ gap: 24 }}>
           <nav className="tabs" aria-label="Jogos do perfil" style={{ borderBottom: '1px solid var(--line)', paddingBottom: 12 }}>
-            {TABS.map(([id, label]) => {
+            {TABS.filter(([id]) => id !== 'sem' || byStatus.sem.length).map(([id, label]) => {
               const n = id === 'reviews' ? reviewCount : byStatus[id]?.length;
               return (
                 <Link key={id} href={id === 'geral' ? path : `${path}?aba=${id}`} className={`tab ${tab === id ? 'on' : ''}`}>

@@ -22,9 +22,23 @@ export async function saveEntry(formData) {
   const status = String(formData.get('status') || '') || null;
   const ratingRaw = Number(formData.get('rating') || 0);
   const rating = ratingRaw >= 1 && ratingRaw <= 10 ? Math.round(ratingRaw) : null;
-  const review = String(formData.get('review') || '').trim().slice(0, 5000) || null;
-  const hasSpoiler = formData.get('has_spoiler') === 'on';
-  const spoilerScope = hasSpoiler ? String(formData.get('spoiler_scope') || '').trim().slice(0, 80) || null : null;
+  const finishedRaw = String(formData.get('finished_at') || '');
+  const finishedAt = status === 'zerado' && /^\d{4}-\d{2}-\d{2}$/.test(finishedRaw) ? finishedRaw : null;
+
+  // Mudar nota ou status não mexe no texto: ele só muda ao clicar em "Publicar review"
+  const publish = formData.get('publish') === '1';
+  let review = String(formData.get('review') || '').trim().slice(0, 5000) || null;
+  let hasSpoiler = formData.get('has_spoiler') === 'on';
+  let spoilerScope = hasSpoiler ? String(formData.get('spoiler_scope') || '').trim().slice(0, 80) || null : null;
+
+  if (!publish) {
+    const { data: current, error: readError } = await supabase.from('game_entries').select('review, has_spoiler, spoiler_scope')
+      .eq('user_id', user.id).eq('game_id', gameId).maybeSingle();
+    if (readError) return { error: 'Não foi possível salvar. Tente de novo.' };
+    review = current?.review ?? null;
+    hasSpoiler = current?.has_spoiler ?? false;
+    spoilerScope = current?.spoiler_scope ?? null;
+  }
 
   if (!status && !rating && !review) {
     await supabase.from('game_entries').delete().eq('user_id', user.id).eq('game_id', gameId);
@@ -35,6 +49,7 @@ export async function saveEntry(formData) {
         game_id: gameId,
         status: status && ['jogando', 'zerado', 'abandonado', 'quero'].includes(status) ? status : null,
         rating,
+        finished_at: finishedAt,
         review,
         has_spoiler: hasSpoiler,
         spoiler_scope: spoilerScope,
