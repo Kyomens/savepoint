@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
 import { getSession } from '@/lib/supabase/server';
-import { homeLists } from '@/lib/igdb';
+import { freshReleases } from '@/lib/igdb';
 import { loadActivity, pickFeatured } from '@/lib/feed';
 import { currentMonthly, isAdmin } from '@/lib/monthly';
 import Cover from '@/components/Cover';
@@ -14,7 +14,7 @@ import FollowButton from '@/components/FollowButton';
 import ActivityItem from '@/components/ActivityItem';
 import MonthlyBox from '@/components/MonthlyBox';
 import { REVIEW_SELECT, withLast, LastWords, nameOf, commentsOf } from '@/components/ReviewCard';
-import { PROFILE_FIELDS, formatDate, timeAgo, excerpt, plural, num } from '@/lib/format';
+import { PROFILE_FIELDS, dayKey, formatDate, timeAgo, excerpt, plural, num } from '@/lib/format';
 
 // ---------- A review que abre a página ----------
 function Featured({ entry }) {
@@ -63,10 +63,10 @@ function Said({ entry, first }) {
 export default async function Home() {
   const { supabase, user } = await getSession();
 
-  const [lists, best, recent, follows, monthly, mine] = await Promise.all([
-    homeLists().catch((e) => {
-      console.error('homeLists:', e.message);
-      return {};
+  const [releases, best, recent, follows, monthly, mine] = await Promise.all([
+    freshReleases().catch((e) => {
+      console.error('freshReleases:', e.message);
+      return [];
     }),
     supabase.from('game_stats').select('*').gte('ratings_count', 1)
       .order('avg_stars', { ascending: false }).order('ratings_count', { ascending: false }).limit(4)
@@ -96,8 +96,8 @@ export default async function Home() {
   const featured = pickFeatured([...recent], friendIds);
   const said = recent.filter((r) => r.id !== featured?.id && !r.has_spoiler).slice(0, 3);
   const today = activity.length > 0 && Date.now() - new Date(activity[0].at).getTime() < 86400000;
-  const releases = (lists.lancamentos || []).slice(0, 6);
-  const thisMonth = releases.length > 0 && releases.every((g) => g.release_date && Date.now() / 1000 - g.release_date < 31 * 86400);
+  const month = dayKey().slice(0, 7);
+  const thisMonth = releases.every((g) => new Date(g.release_date * 1000).toISOString().startsWith(month));
 
   return (
     <main>

@@ -39,7 +39,7 @@ export default async function SteamPanel({ userId, steamId, game }) {
           ) : (
             <>
               <div className="bar"><span style={{ width: `${(s.done / s.total) * 100}%` }} /></div>
-              <p className="muted small">{left === 1 ? 'Falta 1' : `Faltam ${left}`} pra platina{rarity != null ? `. A mais difícil, só ${pct(rarity)} têm.` : '.'}</p>
+              {left > 0 && <p className="muted small">{left === 1 ? 'Falta 1' : `Faltam ${left}`} pra platina{rarity != null ? `. A mais difícil, só ${pct(rarity)} têm.` : '.'}</p>}
             </>
           )}
         </>
