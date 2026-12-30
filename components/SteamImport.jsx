@@ -42,7 +42,7 @@ export default function SteamImport({ linked, empty = false }) {
       {!running && !state?.done && <button type="button" className={empty ? 'btn' : 'lk'} onClick={run}>{empty ? 'Puxar minhas platinas' : 'Procurar platinas novas na Steam'}</button>}
       <p aria-live="polite" className={state?.error ? 'error' : 'muted'}>
         {running && (state.total ? `Olhei ${state.seen} de ${state.total} jogos${state.found.length ? `, achei ${state.found.length}` : ''}…` : 'Abrindo sua Steam…')}
-        {state?.done && (state.found.length ? `Pronto: ${plural(state.found.length, 'platina', 'platinas')} em ${state.total} jogos.` : `Olhei seus ${state.total} jogos e não achei nenhuma platina ainda.`)}
+        {state?.done && (state.found.length ? `Pronto: ${plural(state.found.length, 'platina', 'platinas')} em ${state.total} jogos.` : `Olhei seus ${state.total} jogos e nenhum tá platinado ainda.`)}
         {state?.error}
       </p>
       {running && state.total > 0 && <div className="bar" style={{ width: 'min(320px, 100%)' }}><span style={{ width: `${(state.seen / state.total) * 100}%` }} /></div>}

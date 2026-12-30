@@ -68,7 +68,7 @@ export default async function PerfilPage({ params, searchParams }) {
       : [],
     loadStats(supabase, person.id),
     supabase.from('platinums').select('game_id, rarity, earned_at, verified_at, games(slug, name, cover_url)').eq('user_id', person.id),
-    supabase.from('steam_progress').select('game_id, minutes').eq('user_id', person.id).gt('minutes', 0),
+    supabase.from('steam_progress').select('game_id, minutes, done, total, games(slug, name, cover_url)').eq('user_id', person.id),
     supabase.rpc('user_feats', { uid: person.id }),
     isMe ? supabase.from('linked_accounts').select('provider').eq('user_id', person.id).eq('provider', 'steam').maybeSingle().then((r) => !!r.data) : false,
   ]);
@@ -77,6 +77,8 @@ export default async function PerfilPage({ params, searchParams }) {
   const plats = (platRows || []).filter((p) => p.games).sort((a, b) => (a.rarity ?? 999) - (b.rarity ?? 999));
   const platIds = new Set(plats.map((p) => p.game_id));
   const hours = new Map((progress || []).map((p) => [p.game_id, Math.round(p.minutes / 60)]));
+  const almost = isMe ? (progress || []).filter((p) => p.games && p.total >= 5 && p.done < p.total && p.done / p.total >= 0.5)
+    .sort((a, b) => b.done / b.total - a.done / a.total).slice(0, 3) : [];
   const byStatus = Object.fromEntries(SECTIONS.map(([id]) => [id, all.filter((e) => (e.status || 'sem') === id)]));
   const year = dayKey().slice(0, 4);
   const thisYear = byStatus.zerado.filter((e) => e.finished_at?.startsWith(year)).length;
@@ -172,7 +174,22 @@ export default async function PerfilPage({ params, searchParams }) {
                 </div>
               </div>
             ) : null}
-            {isMe && <SteamImport linked={steamLinked} empty={!plats.length} />}
+            {almost.length > 0 && (
+              <div style={{ paddingTop: plats.length ? 28 : 0 }}>
+                <p style={{ paddingBottom: 12 }}>{plats.length ? <b>Quase platina</b> : 'Vazia por enquanto. Estas são as que estão mais perto:'} <span className="muted small">{plats.length ? 'só você vê' : ''}</span></p>
+                {almost.map((p) => (
+                  <div key={p.game_id} className="act">
+                    <Link href={`/jogo/${p.games.slug}`} tabIndex={-1} aria-hidden="true"><Cover game={p.games} width={36} alt={false} /></Link>
+                    <div style={{ display: 'grid', gap: 8 }}>
+                      <p><Link href={`/jogo/${p.games.slug}`}><b>{p.games.name}</b></Link> <span className="muted small">{p.total - p.done === 1 ? 'falta 1 conquista' : `faltam ${p.total - p.done} conquistas`}</span></p>
+                      <div className="bar"><span style={{ width: `${(p.done / p.total) * 100}%` }} /></div>
+                    </div>
+                    <span className="muted small" style={{ textAlign: 'right' }}>{p.done}/{p.total}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            {isMe && <SteamImport linked={steamLinked} empty={!plats.length && !almost.length} />}
           </section>
         )}
 

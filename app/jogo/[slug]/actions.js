@@ -124,10 +124,12 @@ export async function importPlatinums(offset = 0) {
     const slice = owned.slice(start, start + BATCH);
     const results = await Promise.all(slice.map((g) => steamAchievements(link.external_id, g.appid).catch(() => ({ error: 'falhou' }))));
     if (results.length && results.every((r) => r.private)) return { error: results[0].error };
-    const wins = slice.map((g, i) => ({ g, result: results[i] })).filter((x) => x.result.platinum);
-    const slugs = await slugsForSteam(wins.map((w) => w.g.appid));
+    // guarda as platinas e também o que já passou da metade (vira "quase platina" no perfil)
+    const keep = slice.map((g, i) => ({ g, result: results[i] }))
+      .filter(({ result: r }) => r.platinum || (r.total >= 5 && r.done < r.total && r.done / r.total >= 0.5));
+    const slugs = await slugsForSteam(keep.map((k) => k.g.appid));
     const found = [];
-    for (const { g, result } of wins) {
+    for (const { g, result } of keep) {
       const slug = slugs[g.appid];
       const game = slug ? await getGameBySlug(slug).catch(() => null) : null;
       if (!game) continue;
