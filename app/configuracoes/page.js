@@ -5,14 +5,15 @@ import { signOut } from '@/app/auth/actions';
 import PasswordInput from '@/components/PasswordInput';
 import SubmitButton from '@/components/SubmitButton';
 import ThemeSetting from './ThemeSetting';
+import SteamImport from '@/components/SteamImport';
 import { changePassword, unlinkSteam } from './actions';
 
 export const metadata = { title: 'Configurações' };
 
 const OK = {
   senha: 'Senha alterada.',
-  steam: 'Conta Steam conectada!',
-  'steam-off': 'Conta Steam desconectada.',
+  steam: 'Steam conectada. Toca em “Puxar minhas platinas” ali embaixo.',
+  'steam-off': 'Steam desconectada.',
 };
 
 export default async function ConfigPage({ searchParams }) {
@@ -22,27 +23,27 @@ export default async function ConfigPage({ searchParams }) {
   const steam = (links || []).find((l) => l.provider === 'steam');
 
   return (
-    <main className="container page" style={{ maxWidth: 720 }}>
-      <div className="stack" style={{ gap: 22 }}>
-        <h1 className="display" style={{ fontSize: 28 }}>Configurações</h1>
+    <main className="container page narrow">
+      <div>
+        <h1 className="display title" style={{ marginBottom: 24 }}>Configurações</h1>
         {searchParams?.erro && <p className="error" role="alert">{searchParams.erro}</p>}
         {OK[searchParams?.ok] && <p className="success" role="status">{OK[searchParams.ok]}</p>}
 
-        <section className="card stack" style={{ gap: 12 }}>
-          <h2 style={{ fontSize: 17 }}>Perfil</h2>
+        <section className="fsec">
+          <h2 className="h2">Perfil</h2>
           <p className="muted small">Foto, capa, cores do perfil, moldura, favoritos e trilha sonora.</p>
-          <div><Link href="/editar-perfil" className="btn btn-accent">Editar perfil</Link></div>
+          <div><Link href="/editar-perfil" className="btn">Editar perfil</Link></div>
         </section>
 
-        <section className="card stack" style={{ gap: 12 }}>
-          <h2 style={{ fontSize: 17 }}>Aparência do site</h2>
+        <section className="fsec">
+          <h2 className="h2">Aparência do site</h2>
           <ThemeSetting />
           <p className="muted small">As cores do <em>seu perfil</em> (que os outros veem) ficam em Editar perfil.</p>
         </section>
 
-        <section className="card stack" style={{ gap: 14 }}>
-          <h2 style={{ fontSize: 17 }}>Contas de jogos</h2>
-          <p className="muted small">Conecte sua conta para comprovar platinas e ganhar recompensas no perfil.</p>
+        <section className="fsec">
+          <h2 className="h2">Contas de jogos</h2>
+          <p className="muted small">As conquistas, as horas e as platinas aparecem sozinhas no seu perfil e na página de cada jogo.</p>
           <div className="row" style={{ justifyContent: 'space-between', borderTop: '1px solid var(--line)', paddingTop: 14 }}>
             <span className="stack" style={{ gap: 2 }}>
               <strong>Steam</strong>
@@ -51,10 +52,15 @@ export default async function ConfigPage({ searchParams }) {
             {steam ? (
               <form action={unlinkSteam}><button type="submit" className="btn">Desconectar</button></form>
             ) : (
-              <a href="/api/steam/conectar" className="btn btn-accent">Conectar Steam</a>
+              <a href="/api/steam/conectar" className="btn btn-solid">Conectar Steam</a>
             )}
           </div>
-          {steam && <p className="muted small">Para a verificação funcionar, deixe o perfil e os “Detalhes de jogo” públicos nas configurações de privacidade da Steam.</p>}
+          {steam && (
+            <>
+              <SteamImport linked empty />
+              <p className="muted small">Se não achar nada, confere na Steam se o perfil e os “Detalhes de jogo” estão públicos.</p>
+            </>
+          )}
           <div className="row" style={{ justifyContent: 'space-between', borderTop: '1px solid var(--line)', paddingTop: 14 }}>
             <span className="stack" style={{ gap: 2 }}>
               <strong>Xbox</strong>
@@ -65,14 +71,14 @@ export default async function ConfigPage({ searchParams }) {
           <div className="row" style={{ justifyContent: 'space-between', borderTop: '1px solid var(--line)', paddingTop: 14 }}>
             <span className="stack" style={{ gap: 2 }}>
               <strong>PlayStation</strong>
-              <span className="muted small">A Sony não oferece acesso público aos troféus</span>
+              <span className="muted small">A Sony não deixa outros sites verem os troféus</span>
             </span>
             <button type="button" className="btn" disabled>Indisponível</button>
           </div>
         </section>
 
-        <section className="card stack" style={{ gap: 14 }}>
-          <h2 style={{ fontSize: 17 }}>Conta</h2>
+        <section className="fsec">
+          <h2 className="h2">Conta</h2>
           <p className="small"><span className="muted">Usuário:</span> @{profile?.username} <span className="muted">· E-mail:</span> {user.email}</p>
           <form action={changePassword} className="stack" style={{ gap: 10, maxWidth: 380 }}>
             <label className="form-label">Nova senha<PasswordInput name="password" autoComplete="new-password" minLength={8} /></label>

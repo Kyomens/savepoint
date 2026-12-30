@@ -7,10 +7,10 @@ export const metadata = { title: 'Criar conta' };
 
 export default function CadastroPage({ searchParams }) {
   return (
-    <main className="container page" style={{ maxWidth: 440 }}>
-      <div className="card stack" style={{ gap: 18, padding: 28 }}>
-        <h1 className="display" style={{ fontSize: 28 }}>Criar conta</h1>
-        <p className="muted">Monte seu perfil, avalie seus jogos e veja o que seus amigos estão jogando.</p>
+    <main className="container page form-page">
+      <div className="stack" style={{ gap: 20 }}>
+        <h1 className="display title">Criar conta</h1>
+        <p className="muted">É de graça. Você escolhe um nome, um e-mail e pronto.</p>
         {searchParams?.erro && <p className="error" role="alert">{searchParams.erro}</p>}
         <form action={signUp} className="stack" style={{ gap: 14 }}>
           <label className="form-label">
@@ -30,7 +30,7 @@ export default function CadastroPage({ searchParams }) {
           <SubmitButton pendingText="Criando…">Criar conta</SubmitButton>
         </form>
         <p className="muted small">
-          Já tem conta? <Link href="/entrar" style={{ color: 'var(--accent-text)' }}>Entrar</Link>
+          Já tem conta? <Link href="/entrar" className="link">Entrar</Link>
         </p>
       </div>
     </main>

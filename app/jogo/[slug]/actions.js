@@ -2,9 +2,8 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { createAdminClient } from '@/lib/supabase/admin';
-import { igdb } from '@/lib/igdb';
-import { steamAppIdFor, steamAchievements } from '@/lib/steam';
+import { igdb, getGameBySlug, slugsForSteam } from '@/lib/igdb';
+import { syncSteamGame, steamAchievements, steamOwned, steamRarity, saveSteamProgress, steamReady } from '@/lib/steam';
 
 async function requireUser() {
   const supabase = createClient();
@@ -31,15 +30,16 @@ export async function saveEntry(formData) {
   let hasSpoiler = formData.get('has_spoiler') === 'on';
   let spoilerScope = hasSpoiler ? String(formData.get('spoiler_scope') || '').trim().slice(0, 80) || null : null;
 
+  const { data: current, error: readError } = await supabase.from('game_entries').select('status, review, has_spoiler, spoiler_scope')
+    .eq('user_id', user.id).eq('game_id', gameId).maybeSingle();
+  if (readError) return { error: 'Não deu pra salvar. Tenta de novo.' };
   if (!publish) {
-    const { data: current, error: readError } = await supabase.from('game_entries').select('review, has_spoiler, spoiler_scope')
-      .eq('user_id', user.id).eq('game_id', gameId).maybeSingle();
-    if (readError) return { error: 'Não foi possível salvar. Tente de novo.' };
     review = current?.review ?? null;
     hasSpoiler = current?.has_spoiler ?? false;
     spoilerScope = current?.spoiler_scope ?? null;
   }
 
+  const statusChanged = (current?.status ?? null) !== status;
   if (!status && !rating && !review) {
     await supabase.from('game_entries').delete().eq('user_id', user.id).eq('game_id', gameId);
   } else {
@@ -54,10 +54,12 @@ export async function saveEntry(formData) {
         has_spoiler: hasSpoiler,
         spoiler_scope: spoilerScope,
         updated_at: new Date().toISOString(),
+        // quando o status mudou de verdade: é o que avisa os amigos
+        ...(statusChanged ? { status_at: status ? new Date().toISOString() : null } : {}),
       },
       { onConflict: 'user_id,game_id' }
     );
-    if (error) return { error: 'Não foi possível salvar. Tente de novo.' };
+    if (error) return { error: 'Não deu pra salvar. Tenta de novo.' };
   }
   revalidatePath(`/jogo/${slug}`);
   revalidatePath('/');
@@ -99,26 +101,43 @@ export async function report(formData) {
   revalidatePath(String(formData.get('path') || '/'));
 }
 
-// Confere na Steam se a pessoa platinou (todas as conquistas) e registra a platina
-export async function verifyPlatinum(formData) {
+// Busca de novo na Steam as conquistas deste jogo (botão "Atualizar")
+export async function refreshSteam(formData) {
   const { supabase, user } = await requireUser();
-  const gameId = Number(formData.get('game_id'));
-  const slug = String(formData.get('slug'));
   const { data: link } = await supabase.from('linked_accounts').select('external_id').eq('user_id', user.id).eq('provider', 'steam').maybeSingle();
-  if (!link) return { error: 'Conecte sua conta Steam em Configurações primeiro.' };
-  const { data: game } = await supabase.from('games').select('id, steam_appid').eq('id', gameId).maybeSingle();
-  if (!game) return { error: 'Jogo não encontrado.' };
-  let appid = null;
+  if (link) await syncSteamGame(user.id, link.external_id, Number(formData.get('game_id')), igdb, true).catch((e) => console.error('steam:', e.message));
+  revalidatePath(`/jogo/${formData.get('slug')}`);
+}
+
+// Procura platinas na conta inteira da Steam, um pedaço por vez (o navegador chama até acabar)
+const BATCH = 12;
+export async function importPlatinums(offset = 0) {
+  const { supabase, user } = await requireUser();
+  const { data: link } = await supabase.from('linked_accounts').select('external_id').eq('user_id', user.id).eq('provider', 'steam').maybeSingle();
+  if (!link) return { error: 'Liga sua Steam em Configurações primeiro.' };
+  if (!steamReady()) return { error: 'A ligação com a Steam ainda não foi configurada nesta versão do site.' };
   try {
-    appid = await steamAppIdFor(game, igdb);
-  } catch {
-    return { error: 'Não foi possível consultar a base de jogos agora. Tente de novo.' };
+    const owned = (await steamOwned(link.external_id)).filter((g) => g.playtime_forever >= 30 && g.has_community_visible_stats)
+      .sort((a, b) => b.playtime_forever - a.playtime_forever);
+    if (!owned.length) return { error: 'A Steam não mostrou nenhum jogo. Confere se os “Detalhes de jogo” estão públicos nas configurações de privacidade de lá.' };
+    const start = Math.max(0, Number(offset) || 0);
+    const slice = owned.slice(start, start + BATCH);
+    const results = await Promise.all(slice.map((g) => steamAchievements(link.external_id, g.appid).catch(() => ({ error: 'falhou' }))));
+    if (results.length && results.every((r) => r.private)) return { error: results[0].error };
+    const wins = slice.map((g, i) => ({ g, result: results[i] })).filter((x) => x.result.platinum);
+    const slugs = await slugsForSteam(wins.map((w) => w.g.appid));
+    const found = [];
+    for (const { g, result } of wins) {
+      const slug = slugs[g.appid];
+      const game = slug ? await getGameBySlug(slug).catch(() => null) : null;
+      if (!game) continue;
+      const rarity = await steamRarity(g.appid).catch(() => null);
+      if (await saveSteamProgress(user.id, game.id, { result, minutes: g.playtime_forever, rarity })) found.push(game.name);
+    }
+    const next = start + BATCH;
+    return { total: owned.length, seen: Math.min(next, owned.length), next: next < owned.length ? next : null, found };
+  } catch (e) {
+    console.error('importPlatinums:', e.message);
+    return { error: 'A Steam não respondeu. Tenta de novo daqui a pouco.' };
   }
-  if (!appid) return { error: 'Não encontramos este jogo na loja da Steam.' };
-  const result = await steamAchievements(link.external_id, appid);
-  if (result.error) return { error: result.error };
-  if (!result.platinum) return { error: `Ainda não: você tem ${result.done} de ${result.total} conquistas.`, progress: result };
-  await createAdminClient().from('platinums').upsert({ user_id: user.id, game_id: gameId, source: 'steam', verified_at: new Date().toISOString() });
-  revalidatePath(`/jogo/${slug}`);
-  return { ok: true, total: result.total };
 }

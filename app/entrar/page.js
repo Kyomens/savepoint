@@ -7,9 +7,9 @@ export const metadata = { title: 'Entrar' };
 
 export default function EntrarPage({ searchParams }) {
   return (
-    <main className="container page" style={{ maxWidth: 440 }}>
-      <div className="card stack" style={{ gap: 18, padding: 28 }}>
-        <h1 className="display" style={{ fontSize: 28 }}>Entrar</h1>
+    <main className="container page form-page">
+      <div className="stack" style={{ gap: 20 }}>
+        <h1 className="display title">Entrar</h1>
         {searchParams?.aviso === 'confirme' && (
           <p className="success">Conta criada! Confira seu e-mail e clique no link de confirmação para entrar.</p>
         )}
@@ -23,11 +23,11 @@ export default function EntrarPage({ searchParams }) {
             Senha
             <PasswordInput autoComplete="current-password" />
           </label>
-          <SubmitButton pendingText="Entrando…">Entrar</SubmitButton>
+          <SubmitButton pendingText="Entrando…" className="btn btn-solid">Entrar</SubmitButton>
         </form>
-        <Link href="/esqueci-senha" className="small" style={{ color: 'var(--accent-text)' }}>Esqueci minha senha</Link>
+        <Link href="/esqueci-senha" className="link small">Esqueci minha senha</Link>
         <p className="muted small">
-          Ainda não tem conta? <Link href="/cadastro" style={{ color: 'var(--accent-text)' }}>Cadastre-se</Link>
+          Ainda não tem conta? <Link href="/cadastro" className="link">Cadastre-se</Link>
         </p>
       </div>
     </main>

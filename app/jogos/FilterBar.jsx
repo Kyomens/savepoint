@@ -21,7 +21,7 @@ export default function FilterBar({ q, ordem, genero, plataforma, ano }) {
   const hasFilters = q || genero || plataforma || ano || (ordem && ordem !== 'populares');
 
   return (
-    <div className="filter-bar">
+    <div className="row" style={{ gap: 12, paddingBottom: 28 }}>
       <form
         role="search"
         className="row"
@@ -32,10 +32,10 @@ export default function FilterBar({ q, ordem, genero, plataforma, ano }) {
         }}
       >
         <label className="sr-only" htmlFor="busca">Buscar jogos</label>
-        <input id="busca" key={q} className="field" type="search" name="q" defaultValue={q} placeholder="Buscar pelo nome…" />
-        <button className="btn btn-accent" type="submit">Buscar</button>
+        <input id="busca" key={q} className="field" type="search" name="q" defaultValue={q} placeholder="Nome do jogo" />
+        <button className="btn" type="submit">Buscar</button>
       </form>
-      <div className="filter-selects">
+      <div className="filters">
         <label>
           <span className="sr-only">Ordenar por</span>
           <select className="field" value={ordem} disabled={!!q} onChange={(e) => go({ ordem: e.target.value === 'populares' ? '' : e.target.value })}
@@ -46,26 +46,26 @@ export default function FilterBar({ q, ordem, genero, plataforma, ano }) {
         <label>
           <span className="sr-only">Gênero</span>
           <select className="field" value={genero} onChange={(e) => go({ genero: e.target.value })}>
-            <option value="">Todos os gêneros</option>
+            <option value="">Gênero</option>
             {GENRES.map((g) => <option key={g.id} value={g.id}>{g.pt}</option>)}
           </select>
         </label>
         <label>
           <span className="sr-only">Plataforma</span>
           <select className="field" value={plataforma} onChange={(e) => go({ plataforma: e.target.value })}>
-            <option value="">Todas as plataformas</option>
+            <option value="">Plataforma</option>
             {PLATFORMS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
           </select>
         </label>
         <label>
           <span className="sr-only">Ano de lançamento</span>
           <select className="field" value={ano} onChange={(e) => go({ ano: e.target.value })}>
-            <option value="">Qualquer ano</option>
+            <option value="">Ano</option>
             {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
           </select>
         </label>
         {hasFilters && (
-          <button type="button" className="pill" onClick={() => router.push('/jogos')}>Limpar filtros</button>
+          <button type="button" className="lk" onClick={() => router.push('/jogos')}>Limpar filtros</button>
         )}
       </div>
     </div>

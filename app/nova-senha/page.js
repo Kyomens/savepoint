@@ -10,9 +10,9 @@ export default async function NovaSenhaPage({ searchParams }) {
   const { user } = await getSession();
   if (!user) redirect('/esqueci-senha');
   return (
-    <main className="container page" style={{ maxWidth: 440 }}>
-      <div className="card stack" style={{ gap: 18, padding: 28 }}>
-        <h1 className="display" style={{ fontSize: 28 }}>Nova senha</h1>
+    <main className="container page form-page">
+      <div className="stack" style={{ gap: 20 }}>
+        <h1 className="display title">Nova senha</h1>
         {searchParams?.erro && <p className="error" role="alert">{searchParams.erro}</p>}
         <form action={setNewPassword} className="stack" style={{ gap: 14 }}>
           <label className="form-label">Nova senha<PasswordInput autoComplete="new-password" minLength={8} /></label>

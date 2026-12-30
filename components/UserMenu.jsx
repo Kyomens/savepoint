@@ -26,11 +26,11 @@ export default function UserMenu({ profile }) {
   return (
     <div ref={ref} style={{ position: 'relative', display: 'flex' }}>
       <button type="button" className="avatar-btn" aria-haspopup="menu" aria-expanded={open} aria-label="Menu da conta" onClick={() => setOpen((o) => !o)}>
-        <Avatar profile={profile} size={38} />
+        <Avatar profile={profile} size={36} />
       </button>
       {open && (
-        <div className="user-menu" role="menu">
-          <div className="user-menu-head">
+        <div className="menu" role="menu">
+          <div className="menu-head">
             <strong>{profile.display_name || profile.username}</strong>
             <span className="muted small">@{profile.username}</span>
           </div>

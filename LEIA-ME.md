@@ -76,5 +76,8 @@ Você vai juntar 4 serviços gratuitos. Não precisa instalar nada no computador
 
 ### Observações
 
-- As descrições dos jogos vêm do IGDB em inglês.
+- As descrições dos jogos vêm do IGDB em inglês e são traduzidas automaticamente.
+- Banco: rode os arquivos da pasta `supabase` nesta ordem: `schema.sql`, `atualizacao-01.sql`, `atualizacao-02.sql`, `atualizacao-03.sql`, `atualizacao-03b-protecao.sql`, `atualizacao-04.sql`.
+- Jogo do mês: quem está na tabela `site_admins` vê, na página de cada jogo, o botão "Fazer deste o jogo do mês".
+- Aparência: as cores, a fonte e as regras do visual ficam no começo de `app/globals.css`.
 - Denúncias ficam salvas na tabela `reports` do Supabase (**Table Editor › reports**). Para apagar um post, abra a tabela `posts` e exclua a linha.

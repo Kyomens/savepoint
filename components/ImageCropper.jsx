@@ -43,16 +43,16 @@ export default function ImageCropper({ file, aspect = 1, round = false, outWidth
     try {
       await fn();
     } catch (e) {
-      setError(e?.message || 'Não foi possível enviar a imagem.');
+      setError(e?.message || 'Não deu pra enviar a imagem.');
     }
     setBusy(false);
   }
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="modal card stack" style={{ gap: 14 }}>
-        <h2 style={{ fontSize: 18 }}>{title}</h2>
-        <p className="muted small">Arraste a imagem para escolher a parte que aparece e use a barra para dar zoom.</p>
+      <div className="modal center">
+        <h2 className="h2">{title}</h2>
+        <p className="muted small">Arrasta a imagem pra escolher a parte que aparece. A barra dá zoom.</p>
         <div className="crop-area">
           {src && (
             <Cropper
@@ -70,7 +70,7 @@ export default function ImageCropper({ file, aspect = 1, round = false, outWidth
         </div>
         <label className="row small" style={{ gap: 10, flexWrap: 'nowrap' }}>
           Zoom
-          <input type="range" min={1} max={3} step={0.01} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} style={{ flex: 1, accentColor: 'var(--accent)' }} />
+          <input type="range" min={1} max={3} step={0.01} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} style={{ flex: 1, accentColor: 'var(--text)' }} />
         </label>
         {error && <p className="error" role="alert">{error}</p>}
         <div className="row" style={{ justifyContent: 'flex-end', gap: 8 }}>
@@ -80,7 +80,7 @@ export default function ImageCropper({ file, aspect = 1, round = false, outWidth
               Usar sem recortar
             </button>
           )}
-          <button type="button" className="btn btn-accent" disabled={busy || !area}
+          <button type="button" className="btn btn-solid" disabled={busy || !area}
             onClick={() => run(async () => onDone(await cropImage(src, area, outWidth, outHeight)))}>
             {busy ? 'Enviando…' : 'Aplicar'}
           </button>

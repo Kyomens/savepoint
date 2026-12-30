@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { SunIcon, MoonIcon } from './Icons';
+import Icon from './Icons';
 
 export default function ThemeToggle() {
   const [theme, setTheme] = useState('escuro');
@@ -15,10 +15,10 @@ export default function ThemeToggle() {
     } catch {}
     setTheme(next);
   }
-  const label = theme === 'escuro' ? 'Mudar para modo claro' : 'Mudar para modo escuro';
+  const label = theme === 'escuro' ? 'Mudar para o modo claro' : 'Mudar para o modo escuro';
   return (
     <button type="button" className="icon-btn" onClick={toggle} aria-label={label} title={label}>
-      {theme === 'escuro' ? <SunIcon /> : <MoonIcon />}
+      <Icon name={theme === 'escuro' ? 'sun' : 'moon'} />
     </button>
   );
 }

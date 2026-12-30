@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Avatar from './Avatar';
-import { ChatIcon, ImageIcon } from './Icons';
+import Icon from './Icons';
 import { getBrowserClient } from '@/lib/supabase/client';
 import { timeAgo } from '@/lib/format';
 
@@ -23,7 +23,7 @@ function safeMedia(url) {
 
 function preview(m) {
   if (m.body) return m.body;
-  return { image: '📷 Foto', video: '🎬 Vídeo', file: '📎 Arquivo', gif: 'GIF', sticker: 'Figurinha' }[m.kind] || 'Mensagem';
+  return { image: 'Foto', video: 'Vídeo', file: 'Arquivo', gif: 'GIF', sticker: 'Figurinha' }[m.kind] || 'Mensagem';
 }
 
 // ---------------------------------------------------------------------
@@ -95,14 +95,14 @@ function StickerPanel({ me, onPick }) {
     <div className="sticker-panel">
       <div className="row" style={{ gap: 6 }}>
         {[['stickers', 'Figurinhas'], ['gifs', 'GIFs'], ['minhas', 'Minhas']].map(([id, label]) => (
-          <button key={id} type="button" className={`pill ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>{label}</button>
+          <button key={id} type="button" className={`opt ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>{label}</button>
         ))}
       </div>
       {tab !== 'minhas' ? (
         <>
-          <input className="field" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tab === 'gifs' ? 'Buscar GIFs…' : 'Buscar figurinhas…'} style={{ padding: '8px 12px' }} />
+          <input className="field" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tab === 'gifs' ? 'Buscar GIFs…' : 'Buscar figurinhas…'} />
           {!enabled ? (
-            <p className="muted small">O GIPHY ainda não foi configurado no site (falta a GIPHY_API_KEY). Use a aba “Minhas”.</p>
+            <p className="muted small">As figurinhas do GIPHY não estão ligadas nesta versão do site. Usa a aba “Minhas”.</p>
           ) : (
             <div className="sticker-grid">
               {items.map((it) => (
@@ -112,18 +112,17 @@ function StickerPanel({ me, onPick }) {
               ))}
             </div>
           )}
-          <p className="muted" style={{ fontSize: 11 }}>Powered by GIPHY</p>
+          <p className="muted small">Powered by GIPHY</p>
         </>
       ) : (
         <>
           <div className="row" style={{ justifyContent: 'space-between' }}>
-            <button type="button" className="pill" onClick={() => fileRef.current?.click()} disabled={busy}>{busy ? 'Enviando…' : '+ Criar figurinha'}</button>
+            <button type="button" className="opt" onClick={() => fileRef.current?.click()} disabled={busy}><Icon name="plus" size={16} />{busy ? 'Enviando…' : 'Criar figurinha'}</button>
             <input ref={fileRef} type="file" accept="image/png,image/webp,image/gif,image/jpeg" className="sr-only" onChange={addOwn} tabIndex={-1} />
-            <span className="muted" style={{ fontSize: 11 }}>Use o ☆ nas figurinhas do chat para salvar aqui</span>
           </div>
           {err && <p className="error small">{err}</p>}
           {mine.length === 0 ? (
-            <p className="muted small">Você ainda não tem figurinhas. Crie uma a partir de uma imagem ou salve as que receber no chat (botão ☆).</p>
+            <p className="muted small">Nenhuma ainda. Cria uma com uma imagem sua ou toca em “Guardar” nas que você receber.</p>
           ) : (
             <div className="sticker-grid">
               {mine.map((s) => (
@@ -131,7 +130,7 @@ function StickerPanel({ me, onPick }) {
                   <button type="button" className="sticker-item" onClick={() => onPick('sticker', s.url)} aria-label="Enviar figurinha">
                     <img src={s.url} alt="" loading="lazy" />
                   </button>
-                  <button type="button" className="sticker-remove" onClick={() => removeOwn(s.id)} aria-label="Apagar figurinha">×</button>
+                  <button type="button" className="sticker-remove" onClick={() => removeOwn(s.id)} aria-label="Apagar figurinha"><Icon name="close" size={13} /></button>
                 </span>
               ))}
             </div>
@@ -155,7 +154,7 @@ function Message({ m, mine, signed, onSaveSticker }) {
           <img src={m.media_url} alt={m.kind === 'gif' ? 'GIF' : 'Figurinha'} loading="lazy" />
           <span className="row" style={{ gap: 6, justifyContent: mine ? 'flex-end' : 'flex-start' }}>
             <span className="bubble-time">{timeAgo(m.created_at)}</span>
-            <button type="button" className="save-sticker" onClick={() => onSaveSticker(m.media_url)} title="Salvar nas minhas figurinhas" aria-label="Salvar nas minhas figurinhas">☆</button>
+            <button type="button" className="save-sticker" onClick={() => onSaveSticker(m.media_url)}>Guardar</button>
           </span>
         </div>
       </div>
@@ -166,7 +165,7 @@ function Message({ m, mine, signed, onSaveSticker }) {
       <div className={`bubble ${mine ? 'mine' : ''}`}>
         {m.kind === 'image' && (url ? <a href={url} target="_blank" rel="noopener noreferrer"><img src={url} alt={m.media_name || 'Imagem'} className="chat-media" /></a> : <span className="muted small">Carregando imagem…</span>)}
         {m.kind === 'video' && (url ? <video src={url} controls preload="metadata" className="chat-media" /> : <span className="muted small">Carregando vídeo…</span>)}
-        {m.kind === 'file' && (url ? <a href={url} target="_blank" rel="noopener noreferrer" download={m.media_name || true} style={{ color: 'inherit', textDecoration: 'underline' }}>📎 {m.media_name || 'Arquivo'}</a> : <span className="muted small">Carregando arquivo…</span>)}
+        {m.kind === 'file' && (url ? <a href={url} target="_blank" rel="noopener noreferrer" download={m.media_name || true} style={{ color: 'inherit', textDecoration: 'underline' }}>{m.media_name || 'Arquivo'}</a> : <span className="muted small">Carregando arquivo…</span>)}
         {(m.kind === 'gif' || m.kind === 'sticker') && !isSticker && m.media_url && <a href={m.media_url} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>{m.media_url}</a>}
         {m.body && <p style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{m.body}</p>}
         <span className="bubble-time">{timeAgo(m.created_at)}</span>
@@ -193,6 +192,7 @@ export default function ChatDock({ me }) {
   const [showStickers, setShowStickers] = useState(false);
   const [toast, setToast] = useState('');
   const fileRef = useRef(null);
+  const textRef = useRef(null);
   const activeRef = useRef(null);
   const openRef = useRef(false);
   const friendsRef = useRef([]);
@@ -301,7 +301,8 @@ export default function ChatDock({ me }) {
         const { data } = await supabase.from('profiles').select(PROFILE).eq('username', username).maybeSingle();
         person = data;
       }
-      if (person) openThread(person);
+      if (person) await openThread(person);
+      if (e.detail?.text) setText(e.detail.text);
     }
     window.addEventListener('savepoint:chat', handler);
     return () => window.removeEventListener('savepoint:chat', handler);
@@ -323,6 +324,14 @@ export default function ChatDock({ me }) {
     if (data.media_path) signMedia([data]);
     return true;
   }
+
+  // A caixa de texto cresce junto com a mensagem
+  useEffect(() => {
+    const el = textRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(120, el.scrollHeight + 2)}px`;
+  }, [text, active, open]);
 
   async function sendText(e) {
     e?.preventDefault();
@@ -350,7 +359,7 @@ export default function ChatDock({ me }) {
 
   async function saveSticker(url) {
     const { error: err } = await supabase.from('stickers').upsert({ user_id: me.id, url }, { onConflict: 'user_id,url', ignoreDuplicates: true });
-    setToast(err ? 'Não foi possível salvar a figurinha.' : 'Figurinha salva em “Minhas”!');
+    setToast(err ? 'Não deu pra guardar a figurinha.' : 'Guardada em “Minhas”.');
     setTimeout(() => setToast(''), 2500);
   }
 
@@ -358,13 +367,13 @@ export default function ChatDock({ me }) {
 
   return (
     <>
-      {toast && !open && <div className="chat-toast" role="status" onClick={() => setOpen(true)}>{toast}</div>}
+      {toast && !open && <button type="button" className="chat-toast" role="status" onClick={() => setOpen(true)}>{toast}</button>}
       {open && (
         <section className="chat-panel" aria-label="Mensagens">
-          <header className="chat-head">
+          <header className={`chat-head ${active ? 'in' : ''}`}>
             {active ? (
               <>
-                <button type="button" className="icon-btn" style={{ width: 34, height: 34 }} onClick={() => { setActive(null); setShowStickers(false); }} aria-label="Voltar para as conversas">←</button>
+                <button type="button" className="icon-btn" onClick={() => { setActive(null); setShowStickers(false); }} aria-label="Voltar para as conversas"><Icon name="back" /></button>
                 <Link href={`/u/${active.username}`} className="row" style={{ gap: 8, flex: 1, minWidth: 0, flexWrap: 'nowrap' }}>
                   <Avatar profile={active} size={30} frame={null} />
                   <strong style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{active.display_name || active.username}</strong>
@@ -373,14 +382,14 @@ export default function ChatDock({ me }) {
             ) : (
               <strong style={{ flex: 1 }}>Mensagens</strong>
             )}
-            <button type="button" className="icon-btn" style={{ width: 34, height: 34 }} onClick={() => setOpen(false)} aria-label="Fechar mensagens">×</button>
+            <button type="button" className="icon-btn" onClick={() => setOpen(false)} aria-label="Fechar mensagens"><Icon name="close" /></button>
           </header>
 
           {!active ? (
             <div className="chat-list">
               {sorted.length === 0 ? (
                 <p className="muted small" style={{ padding: 16 }}>
-                  Você pode conversar com quem segue você e é seguido por você. <Link href="/pessoas" style={{ color: 'var(--accent-text)' }}>Encontrar pessoas</Link>
+                  Dá pra conversar com quem você segue e te segue de volta. <Link href="/pessoas" className="link">Ver quem está por aqui</Link>
                 </p>
               ) : (
                 sorted.map((p) => {
@@ -395,8 +404,8 @@ export default function ChatDock({ me }) {
                         </span>
                       </span>
                       <span className="stack" style={{ alignItems: 'flex-end', gap: 4 }}>
-                        {c && <span className="muted" style={{ fontSize: 11 }}>{timeAgo(c.last.created_at)}</span>}
-                        {c?.unread ? <span className="count-badge">{c.unread}</span> : null}
+                        {c && <span className="muted small">{timeAgo(c.last.created_at)}</span>}
+                        {c?.unread ? <span className="count">{c.unread}</span> : null}
                       </span>
                     </button>
                   );
@@ -408,7 +417,7 @@ export default function ChatDock({ me }) {
               <div className="chat-thread" aria-live="polite">
                 {/* column-reverse: começa rolado na última mensagem */}
                 {loading && <p className="muted small" style={{ margin: 'auto' }}>Carregando…</p>}
-                {!loading && thread.length === 0 && <p className="muted small" style={{ margin: 'auto', textAlign: 'center' }}>Diga oi! 👋</p>}
+                {!loading && thread.length === 0 && <p className="muted small" style={{ margin: 'auto', textAlign: 'center' }}>Manda um oi.</p>}
                 {[...thread].reverse().map((m) => (
                   <Message key={m.id} m={m} mine={m.sender_id === me.id} signed={signed} onSaveSticker={saveSticker} />
                 ))}
@@ -417,17 +426,17 @@ export default function ChatDock({ me }) {
               {error && <p className="error small" style={{ padding: '0 12px' }} role="alert">{error}</p>}
               <form className="chat-compose" onSubmit={sendText}>
                 <button type="button" className="icon-btn" onClick={() => fileRef.current?.click()} aria-label="Enviar imagem, vídeo ou arquivo" title="Imagem, vídeo ou arquivo" disabled={sending}>
-                  <ImageIcon />
+                  <Icon name="clip" />
                 </button>
                 <input ref={fileRef} type="file" className="sr-only" onChange={sendFile} tabIndex={-1}
                   accept="image/*,video/mp4,video/webm,video/quicktime,audio/*,.pdf,.zip,.txt" />
                 <button type="button" className={`icon-btn ${showStickers ? 'on' : ''}`} onClick={() => setShowStickers((s) => !s)} aria-label="Figurinhas e GIFs" title="Figurinhas e GIFs">
-                  <span aria-hidden="true" style={{ fontSize: 18 }}>☺</span>
+                  <Icon name="smile" />
                 </button>
                 <label className="sr-only" htmlFor="chat-text">Mensagem</label>
-                <textarea id="chat-text" className="field" rows={1} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Mensagem…"
+                <textarea ref={textRef} id="chat-text" className="field" rows={1} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Mensagem…"
                   onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) sendText(e); }} />
-                <button type="submit" className="btn btn-accent" disabled={sending || !text.trim()} style={{ minHeight: 40, padding: '8px 14px' }}>
+                <button type="submit" className="btn btn-solid" disabled={sending || !text.trim()} style={{ padding: '8px 14px' }}>
                   {sending ? '…' : 'Enviar'}
                 </button>
               </form>
@@ -436,8 +445,8 @@ export default function ChatDock({ me }) {
         </section>
       )}
       <button type="button" className="chat-fab" onClick={() => setOpen((o) => !o)} aria-label={open ? 'Fechar mensagens' : `Abrir mensagens${unread ? ` (${unread} não lidas)` : ''}`}>
-        <ChatIcon />
-        {unread > 0 && <span className="count-badge chat-fab-badge">{unread > 9 ? '9+' : unread}</span>}
+        <Icon name="chat" size={22} />
+        {unread > 0 && <span className="count">{unread > 9 ? '9+' : unread}</span>}
       </button>
     </>
   );

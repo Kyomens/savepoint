@@ -1,172 +1,196 @@
+/* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
 import { getSession } from '@/lib/supabase/server';
 import { homeLists } from '@/lib/igdb';
+import { loadActivity, pickFeatured } from '@/lib/feed';
+import { currentMonthly, isAdmin } from '@/lib/monthly';
 import Cover from '@/components/Cover';
 import Avatar from '@/components/Avatar';
-import GameRow from '@/components/GameRow';
-import CopyButton from '@/components/CopyButton';
-import ReviewCard, { REVIEW_SELECT } from '@/components/ReviewCard';
-import { STATUS_VERB, PROFILE_FIELDS, formatDate } from '@/lib/format';
 import Stars from '@/components/Stars';
+import Icon from '@/components/Icons';
+import QuickLog from '@/components/QuickLog';
+import CopyButton from '@/components/CopyButton';
+import FollowButton from '@/components/FollowButton';
+import ActivityItem from '@/components/ActivityItem';
+import MonthlyBox from '@/components/MonthlyBox';
+import { REVIEW_SELECT, withLast, LastWords, nameOf, commentsOf } from '@/components/ReviewCard';
+import { PROFILE_FIELDS, formatDate, timeAgo, excerpt, plural, num } from '@/lib/format';
 
-const FEATURES = [
-  ['Seu diário de jogos', 'Marque o que está jogando, o que zerou e o que quer jogar. Dê notas de meia a 5 estrelas.'],
-  ['Reviews e amigos', 'Escreva o que achou, siga amigos e descubra jogos pelas recomendações de quem tem o seu gosto.'],
-  ['Comunidade de cada jogo', 'Tire dúvidas, poste prints e encontre gente jogando o mesmo jogo que você.'],
-];
+// ---------- A review que abre a página ----------
+function Featured({ entry }) {
+  const g = entry.games;
+  const q = excerpt(entry.review, 230);
+  const size = q.text.length > 150 ? 'l' : q.text.length > 95 ? 'm' : '';
+  const url = `/review/${entry.id}`;
+  return (
+    <section className="ft" aria-label="Review em destaque">
+      <div className="ft-text">
+        <div style={{ display: 'grid', gap: 22 }}>
+          <p className={`ft-quote ${size}`}><Link href={url}>{q.text}</Link></p>
+          <div className="who">
+            <Avatar profile={entry.profiles} size={44} />
+            <p>
+              <Link href={`/u/${entry.profiles.username}`}><b>{nameOf(entry.profiles)}</b></Link> <span className="muted">sobre</span> <Link href={`/jogo/${g.slug}`}><b>{g.name}</b></Link>
+              <br /><Stars rating={entry.rating} size={17} /> <span className="muted small">{timeAgo(entry.updated_at)}</span>
+            </p>
+          </div>
+        </div>
+        <div className="ln" style={{ paddingTop: 18 }}>
+          <LastWords entry={entry} />
+          <Link href={url} className="lk"><Icon name="reply" size={18} />{commentsOf(entry) ? 'Entrar na conversa' : 'Responder'}</Link>
+        </div>
+      </div>
+      <Link href={`/jogo/${g.slug}`} className="ft-art" aria-label={g.name}><img src={g.artwork_url} alt={`Arte de ${g.name}`} /></Link>
+    </section>
+  );
+}
+
+function Said({ entry, first }) {
+  const g = entry.games;
+  const n = commentsOf(entry);
+  return (
+    <article>
+      <p className="quote"><Link href={`/review/${entry.id}`}>{excerpt(entry.review, first ? 170 : 130).text}</Link></p>
+      <p className="small">
+        <Link href={`/u/${entry.profiles.username}`}><b>{nameOf(entry.profiles)}</b></Link> <span className="muted">sobre</span> <Link href={`/jogo/${g.slug}`}><b>{g.name}</b></Link>
+        <br /><Stars rating={entry.rating} />
+      </p>
+      <Link className="lk" href={`/review/${entry.id}`}><Icon name="reply" size={17} />{n ? plural(n, 'resposta', 'respostas') : 'Responder'}</Link>
+    </article>
+  );
+}
 
 export default async function Home() {
-  const { supabase, user, profile } = await getSession();
+  const { supabase, user } = await getSession();
 
-  const [lists, savepointTop, communityReviews, follows] = await Promise.all([
+  const [lists, best, recent, follows, monthly, mine] = await Promise.all([
     homeLists().catch((e) => {
       console.error('homeLists:', e.message);
       return {};
     }),
     supabase.from('game_stats').select('*').gte('ratings_count', 1)
-      .order('avg_stars', { ascending: false }).order('ratings_count', { ascending: false }).limit(6)
+      .order('avg_stars', { ascending: false }).order('ratings_count', { ascending: false }).limit(4)
       .then((r) => r.data || []),
-    supabase.from('game_entries').select(REVIEW_SELECT).not('review', 'is', null)
-      .order('updated_at', { ascending: false }).limit(6).then((r) => r.data || []),
-    user ? supabase.from('follows').select('following_id').eq('follower_id', user.id).then((r) => r.data || []) : Promise.resolve([]),
+    withLast(supabase.from('game_entries').select(REVIEW_SELECT).not('review', 'is', null))
+      .order('updated_at', { ascending: false }).limit(40).then((r) => {
+        if (r.error) console.error('reviews:', r.error.message);
+        return (r.data || []).filter((x) => x.games && x.profiles);
+      }),
+    user ? supabase.from('follows').select('follower_id, following_id').or(`follower_id.eq.${user.id},following_id.eq.${user.id}`).then((r) => r.data || []) : [],
+    currentMonthly(supabase),
+    user ? supabase.from('game_entries').select('game_id, status').eq('user_id', user.id).then((r) => r.data || []) : [],
   ]);
 
-  const trending = lists['em-alta'] || [];
-  const heroGame = trending.find((g) => g.artwork_url);
-  const friendIds = follows.map((f) => f.following_id);
+  const friendIds = follows.filter((f) => f.follower_id === user?.id).map((f) => f.following_id);
+  const followsMe = new Set(follows.filter((f) => f.following_id === user?.id).map((f) => f.follower_id));
+  const wanted = new Set(mine.filter((e) => e.status === 'quero').map((e) => e.game_id));
 
-  let activity = [];
-  let friendReviews = [];
-  if (friendIds.length) {
-    const [a, r] = await Promise.all([
-      supabase.from('game_entries')
-        .select(`id, status, rating, updated_at, profiles!game_entries_user_id_fkey(${PROFILE_FIELDS}), games(slug, name, cover_url)`)
-        .in('user_id', friendIds).not('status', 'is', null).order('updated_at', { ascending: false }).limit(6),
-      supabase.from('game_entries').select(REVIEW_SELECT).in('user_id', friendIds).not('review', 'is', null)
-        .order('updated_at', { ascending: false }).limit(3),
-    ]);
-    activity = a.data || [];
-    friendReviews = r.data || [];
-  }
+  const [activity, people, admin] = await Promise.all([
+    loadActivity(supabase, friendIds, 5),
+    user && !friendIds.length
+      ? supabase.from('profiles').select(`${PROFILE_FIELDS}, bio`).neq('id', user.id).order('created_at', { ascending: false }).limit(4).then((r) => r.data || [])
+      : [],
+    user && !monthly ? isAdmin(supabase, user) : false,
+  ]);
+
+  const featured = pickFeatured([...recent], friendIds);
+  const said = recent.filter((r) => r.id !== featured?.id && !r.has_spoiler).slice(0, 3);
+  const today = activity.length > 0 && Date.now() - new Date(activity[0].at).getTime() < 86400000;
+  const releases = (lists.lancamentos || []).slice(0, 6);
+  const thisMonth = releases.length > 0 && releases.every((g) => g.release_date && Date.now() / 1000 - g.release_date < 31 * 86400);
 
   return (
     <main>
-      {/* ---------- Topo com arte de um jogo em alta ---------- */}
-      <section className="home-hero">
-        {heroGame && <div className="home-hero-art" style={{ backgroundImage: `url("${heroGame.artwork_url}")` }} aria-hidden="true" />}
-        <div className="home-hero-shade" aria-hidden="true" />
-        <div className="container home-hero-inner">
-          {user ? (
-            <>
-              <h1 className="display hero-title">Bem-vindo de volta, {profile?.display_name || profile?.username}.</h1>
-              <p className="hero-sub">Veja o que seus amigos andam jogando, descubra lançamentos e registre o que você jogou.</p>
-              <div className="row">
-                <Link href="/jogos" className="btn btn-accent">Explorar jogos</Link>
-                <Link href={`/u/${profile?.username}`} className="btn btn-on-image">Meu perfil</Link>
-              </div>
-            </>
-          ) : (
-            <>
-              <h1 className="display hero-title">Registre os jogos que você jogou.<br />Descubra o que jogar a seguir.</h1>
-              <p className="hero-sub">Avalie, escreva reviews, siga seus amigos e participe da comunidade de cada jogo.</p>
-              <div className="row">
-                <Link href="/cadastro" className="btn btn-accent">Criar conta grátis</Link>
-                <Link href="/entrar" className="btn btn-on-image">Já tenho conta</Link>
-              </div>
-            </>
-          )}
-        </div>
-        {heroGame && (
-          <Link href={`/jogo/${heroGame.slug}`} className="hero-credit">Arte: {heroGame.name}</Link>
-        )}
-      </section>
+      {!user && (
+        <section className="container pitch">
+          <h1 className="display">Anota o que você jogou. Discute com quem jogou também.</h1>
+          <p className="lead" style={{ maxWidth: '36em' }}>Dá nota, escreve o que achou, acha gente com o mesmo gosto e tira dúvida com quem já passou daquela fase.</p>
+        </section>
+      )}
 
-      <div className="container page stack" style={{ gap: 52 }}>
-        {/* ---------- Visitantes: o que dá para fazer ---------- */}
-        {!user && (
-          <section className="feature-grid">
-            {FEATURES.map(([title, text]) => (
-              <div key={title} className="card stack" style={{ gap: 8 }}>
-                <h2 style={{ fontSize: 18 }}>{title}</h2>
-                <p className="muted" style={{ fontSize: 14 }}>{text}</p>
-              </div>
-            ))}
-          </section>
-        )}
+      {featured && <Featured entry={featured} />}
+      {!featured && user && (
+        <section className="container pitch">
+          <h1 className="display">Ninguém escreveu nada ainda.</h1>
+          <p className="lead">Conta aí o que você jogou por último.</p>
+          <div><QuickLog className="btn btn-solid">Anotar um jogo</QuickLog></div>
+        </section>
+      )}
 
-        {/* ---------- Usuário logado: amigos ---------- */}
-        {user && (friendIds.length === 0 ? (
-          <section className="card-dashed row" style={{ justifyContent: 'space-between', gap: 16 }}>
-            <div className="stack" style={{ gap: 4, flex: '1 1 320px' }}>
-              <h2 style={{ fontSize: 18 }}>Siga seus amigos</h2>
-              <p className="muted" style={{ fontSize: 14 }}>Assim aparece aqui o que eles estão jogando, as notas e as reviews.</p>
-            </div>
-            <div className="row">
-              <Link href="/pessoas" className="btn btn-accent">Encontrar pessoas</Link>
-              <CopyButton className="btn">Copiar link de convite</CopyButton>
-            </div>
-          </section>
-        ) : (
-          <section className="stack" style={{ gap: 14 }}>
-            <div className="section-head" style={{ marginBottom: 0, borderBottom: '1px solid var(--line)', paddingBottom: 10 }}>
-              <h2 className="row-title">Atividade dos amigos</h2>
-            </div>
-            {activity.length === 0 ? (
-              <p className="muted small">Seus amigos ainda não marcaram nenhum jogo.</p>
-            ) : (
-              <div className="poster-row">
-                {activity.map((a) => (
-                  <Link key={a.id} href={`/jogo/${a.games.slug}`} className="cover-item" title={`${a.profiles.username} ${STATUS_VERB[a.status]} ${a.games.name}`}>
-                    <Cover game={a.games} />
-                    <span className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
-                      <Avatar profile={a.profiles} size={20} />
-                      {a.rating ? <Stars rating={a.rating} size={12} /> : <span className="muted" style={{ fontSize: 12 }}>{STATUS_VERB[a.status]}</span>}
-                    </span>
-                  </Link>
+      <div className="container">
+        <section className="sec two">
+          <div>
+            {user && friendIds.length > 0 && (
+              <>
+                <div className="top"><h2 className="h2">{today ? 'Seus amigos, hoje' : 'Seus amigos'}</h2>{activity.length > 0 && <Link href="/amigos" className="muted small">Ver tudo</Link>}</div>
+                {activity.length ? (
+                  <ul>{activity.map((a) => <ActivityItem key={a.id} item={a} alsoWant={wanted.has(a.game_id)} canChat={followsMe.has(a.user_id)} />)}</ul>
+                ) : (
+                  <p className="empty">Eles ainda não anotaram nenhum jogo.</p>
+                )}
+              </>
+            )}
+            {user && !friendIds.length && (
+              <>
+                <div className="top"><h2 className="h2">Gente daqui</h2><Link href="/pessoas" className="muted small">Ver todo mundo</Link></div>
+                {people.map((p) => (
+                  <div key={p.id} className="act" style={{ gridTemplateColumns: '36px minmax(0, 1fr) auto' }}>
+                    <Avatar profile={p} size={36} />
+                    <p className="ellipsis"><Link href={`/u/${p.username}`}><b>{nameOf(p)}</b></Link><span className="muted small ellipsis" style={{ display: 'block' }}>{p.bio || `@${p.username}`}</span></p>
+                    <FollowButton targetId={p.id} following={false} path="/" className="btn btn-small" />
+                  </div>
                 ))}
-              </div>
+                <p className="empty">Segue alguém pra ver aqui o que a pessoa anda jogando. <CopyButton className="lk on">Copiar link pra chamar um amigo</CopyButton></p>
+              </>
             )}
-            {friendReviews.length > 0 && (
-              <div>{friendReviews.map((r) => <ReviewCard key={r.id} entry={r} userId={user.id} path="/" />)}</div>
+            {!user && (
+              <>
+                <div className="top"><h2 className="h2">Notas mais altas daqui</h2><Link href="/jogos?ordem=savepoint" className="muted small">Ver tudo</Link></div>
+                <Ranking games={best} />
+              </>
             )}
-          </section>
-        ))}
-
-        {/* ---------- Descoberta ---------- */}
-        <GameRow title="Em alta" subtitle="Os jogos mais comentados do último ano" href="/jogos?ordem=em-alta" games={trending.slice(0, 6)} />
-        <GameRow title="Lançamentos recentes" href="/jogos?ordem=lancamentos" games={(lists.lancamentos || []).slice(0, 6)}
-          badge={(g) => (g.release_date ? formatDate(g.release_date) : null)} />
-        <GameRow title="Aclamados pela crítica" subtitle="Maiores notas da crítica especializada" href="/jogos?ordem=critica"
-          games={(lists.critica || []).slice(0, 6)} badge={(g) => (g.critic_score ? `Crítica ${g.critic_score}` : null)} />
-        <GameRow title="Favoritos do Savepoint" subtitle="Maiores notas dadas pela nossa comunidade" href="/jogos?ordem=savepoint"
-          games={savepointTop} badge={(g) => `★ ${Number(g.avg_stars).toFixed(1)}`} />
-        <GameRow title="Em breve" subtitle="Os lançamentos mais aguardados" href="/jogos?ordem=em-breve" games={(lists['em-breve'] || []).slice(0, 6)}
-          badge={(g) => (g.release_date ? formatDate(g.release_date) : null)} />
-
-        {/* ---------- Reviews da comunidade ---------- */}
-        <section className="stack" style={{ gap: 4 }}>
-          <div className="section-head" style={{ marginBottom: 0, borderBottom: '1px solid var(--line)', paddingBottom: 10 }}>
-            <h2 className="row-title">Reviews recentes da comunidade</h2>
           </div>
-          {communityReviews.length === 0 ? (
-            <p className="muted small" style={{ paddingTop: 12 }}>Nenhuma review ainda. Que tal escrever a primeira?</p>
-          ) : (
-            <div>{communityReviews.map((r) => <ReviewCard key={r.id} entry={r} userId={user?.id} path="/" />)}</div>
-          )}
+          {monthly ? (
+            <MonthlyBox monthly={monthly} userId={user?.id} />
+          ) : user ? (
+            <div>
+              <div className="top"><h2 className="h2">Notas mais altas daqui</h2><Link href="/jogos?ordem=savepoint" className="muted small">Ver tudo</Link></div>
+              <Ranking games={best} />
+              {admin && <p className="empty">Ainda não tem jogo do mês. Abre a página de um jogo e toca em “Fazer deste o jogo do mês”. Só você vê isso.</p>}
+            </div>
+          ) : null}
         </section>
 
-        {!user && (
-          <section className="card stack" style={{ alignItems: 'center', textAlign: 'center', gap: 12, padding: 36 }}>
-            <h2 className="display" style={{ fontSize: 26 }}>Bora montar seu perfil gamer?</h2>
-            <p className="muted">É grátis e leva menos de um minuto.</p>
-            <Link href="/cadastro" className="btn btn-accent">Criar conta</Link>
+        {said.length > 0 && (
+          <section className="sec">
+            <div className="top"><h2 className="h2">O que andam dizendo</h2><Link href="/reviews" className="muted small">Mais reviews</Link></div>
+            <div className="said">{said.map((r, i) => <Said key={r.id} entry={r} first={i === 0} />)}</div>
           </section>
         )}
 
-        <footer className="muted small" style={{ borderTop: '1px solid var(--line)', paddingTop: 20 }}>
-          Savepoint · Dados de jogos fornecidos pelo IGDB.com
-        </footer>
+        {releases.length > 0 && (
+          <section className="sec">
+            <div className="top"><h2 className="h2">{thisMonth ? 'Saiu este mês' : 'Saiu faz pouco'}</h2><Link href="/jogos?ordem=lancamentos" className="muted small">Ver lançamentos</Link></div>
+            <div className="row6">
+              {releases.map((g) => (
+                <Link key={g.id} href={`/jogo/${g.slug}`} className="tile"><Cover game={g} alt={false} /><span><b className="clamp2">{g.name}</b><span className="muted">{formatDate(g.release_date)}</span></span></Link>
+              ))}
+            </div>
+          </section>
+        )}
+        <footer className="foot">Dados dos jogos: IGDB</footer>
       </div>
     </main>
   );
+}
+
+function Ranking({ games }) {
+  if (!games.length) return <p className="empty">Ninguém deu nota ainda.</p>;
+  return games.map((g) => (
+    <div key={g.id} className="rank">
+      <Link href={`/jogo/${g.slug}`} tabIndex={-1} aria-hidden="true"><Cover game={g} width={42} alt={false} /></Link>
+      <p><Link href={`/jogo/${g.slug}`}><b>{g.name}</b></Link><span className="muted small" style={{ display: 'block' }}>{plural(g.ratings_count, 'nota', 'notas')}</span></p>
+      <span className="display" style={{ fontSize: 34 }}>{num(g.avg_stars)}</span>
+    </div>
+  ));
 }

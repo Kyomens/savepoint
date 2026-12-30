@@ -81,7 +81,7 @@ export async function updateProfile(formData) {
   }
 
   const { error } = await supabase.from('profiles').update(update).eq('id', user.id);
-  if (error) fail('Não foi possível salvar o perfil. Confira se a atualização 02 do banco foi aplicada.');
+  if (error) fail('Não deu pra salvar o perfil. Tenta de novo.');
   revalidatePath('/', 'layout');
   redirect('/');
 }

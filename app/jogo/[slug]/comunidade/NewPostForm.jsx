@@ -1,20 +1,20 @@
 'use client';
 import { useRef, useState } from 'react';
-import Avatar from '@/components/Avatar';
 import SubmitButton from '@/components/SubmitButton';
-import { ImageIcon } from '@/components/Icons';
+import Icon from '@/components/Icons';
 import { createPost } from './actions';
 import { SPOILER_SCOPES } from '@/lib/format';
 
 const TYPES = [
-  ['duvida', 'Dúvida', 'Qual é a sua dúvida sobre o jogo?'],
-  ['foto', 'Foto', 'Dê um título para o seu print…'],
-  ['discussao', 'Discussão', 'Sobre o que você quer conversar?'],
-  ['amizade', 'Fazer amigos', 'Conte onde você está no jogo e que tipo de amigo procura…'],
+  ['duvida', 'Dúvida', 'Onde você travou?'],
+  ['foto', 'Foto', 'Um título pro seu print'],
+  ['discussao', 'Discussão', 'Sobre o que você quer falar?'],
+  ['amizade', 'Fazer amigos', 'Que tipo de companhia você procura?'],
 ];
 
-export default function NewPostForm({ game, profile }) {
+export default function NewPostForm({ game }) {
   const formRef = useRef(null);
+  const [open, setOpen] = useState(false);
   const [type, setType] = useState('duvida');
   const [fileName, setFileName] = useState('');
   const [spoiler, setSpoiler] = useState(false);
@@ -31,54 +31,48 @@ export default function NewPostForm({ game, profile }) {
       setFileName('');
       setSpoiler(false);
       setScope('');
-      setMsg({ ok: 'Publicado!' });
+      setOpen(false);
+      setMsg({ ok: 'Publicado.' });
     }
   }
 
   return (
-    <form ref={formRef} action={action} className="card stack" style={{ gap: 14, padding: 18 }} aria-label="Criar post">
+    <form ref={formRef} action={action} className="stack ln" style={{ paddingTop: 20 }} aria-label="Escrever na conversa">
       <input type="hidden" name="game_id" value={game.id} />
       <input type="hidden" name="slug" value={game.slug} />
       <input type="hidden" name="type" value={type} />
-      <div className="row" style={{ gap: 8 }} role="group" aria-label="Tipo do post">
-        {TYPES.map(([id, label]) => (
-          <button key={id} type="button" className={`pill ${type === id ? 'on' : ''}`} aria-pressed={type === id} onClick={() => setType(id)}>{label}</button>
-        ))}
-      </div>
-      <div className="row" style={{ gap: 12, alignItems: 'flex-start', flexWrap: 'nowrap' }}>
-        <Avatar profile={profile} size={38} />
-        <div className="stack" style={{ flex: 1, gap: 10, minWidth: 0 }}>
-          <label className="sr-only" htmlFor="post-title">Título</label>
-          <input id="post-title" className="field" name="title" required minLength={3} maxLength={200} placeholder={hint} />
-          <label className="sr-only" htmlFor="post-body">Texto</label>
-          <textarea id="post-body" className="field" name="body" rows={3} maxLength={5000} placeholder="Detalhes (opcional)" />
-        </div>
-      </div>
-      <div className="row" style={{ gap: 10 }}>
-        <label className="pill" style={{ cursor: 'pointer' }}>
-          <ImageIcon />
-          {fileName || (type === 'foto' ? 'Escolher imagem (obrigatório)' : 'Adicionar imagem')}
-          <input type="file" name="image" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only"
-            onChange={(e) => setFileName(e.target.files?.[0]?.name || '')} />
-        </label>
-        <label className="row small muted" style={{ gap: 6 }}>
-          <input type="checkbox" name="has_spoiler" checked={spoiler} onChange={(e) => setSpoiler(e.target.checked)} style={{ width: 16, height: 16, accentColor: 'var(--accent)' }} />
-          Contém spoiler
-        </label>
-        <span style={{ marginLeft: 'auto' }}><SubmitButton pendingText="Publicando…">Publicar</SubmitButton></span>
-      </div>
-      {spoiler && (
-        <div className="stack" style={{ gap: 8 }}>
-          <label className="form-label">
-            Até que ponto do jogo vai o spoiler?
-            <input className="field" name="spoiler_scope" maxLength={80} value={scope} onChange={(e) => setScope(e.target.value)} placeholder="ex: depois do chefe do capítulo 3" />
-          </label>
-          <div className="row" style={{ gap: 6 }}>
-            {SPOILER_SCOPES.map((s) => (
-              <button key={s} type="button" className={`pill ${scope === s ? 'on' : ''}`} onClick={() => setScope(s)}>{s}</button>
-            ))}
+      <label className="sr-only" htmlFor="post-title">Título</label>
+      <input id="post-title" className="field" name="title" required minLength={3} maxLength={200} placeholder={open ? hint : 'Pergunta, mostra um print, puxa assunto'} onFocus={() => setOpen(true)} style={{ fontSize: 18 }} />
+      {open && (
+        <>
+          <div className="row" style={{ gap: 6 }} role="group" aria-label="Tipo">
+            {TYPES.map(([id, label]) => <button key={id} type="button" className={`opt ${type === id ? 'on' : ''}`} aria-pressed={type === id} onClick={() => setType(id)}>{label}</button>)}
           </div>
-        </div>
+          <label className="sr-only" htmlFor="post-body">Texto</label>
+          <textarea id="post-body" className="field" name="body" rows={4} maxLength={5000} placeholder="Conta mais, se quiser" />
+          <div className="row" style={{ gap: '4px 20px' }}>
+            <label className="lk">
+              <Icon name="image" size={18} /><span className="ellipsis" style={{ maxWidth: 200 }}>{fileName || (type === 'foto' ? 'Escolher imagem' : 'Juntar imagem')}</span>
+              <input type="file" name="image" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(e) => setFileName(e.target.files?.[0]?.name || '')} />
+            </label>
+            <label className="check"><input type="checkbox" name="has_spoiler" checked={spoiler} onChange={(e) => setSpoiler(e.target.checked)} />Tem spoiler</label>
+            <span style={{ marginLeft: 'auto', display: 'flex', gap: 10 }}>
+              <button type="button" className="btn" onClick={() => setOpen(false)}>Fechar</button>
+              <SubmitButton pendingText="Publicando…">Publicar</SubmitButton>
+            </span>
+          </div>
+          {spoiler && (
+            <div className="stack">
+              <label className="form-label">
+                O spoiler vai até onde?
+                <input className="field" name="spoiler_scope" maxLength={80} value={scope} onChange={(e) => setScope(e.target.value)} placeholder="ex: depois do chefe do capítulo 3" />
+              </label>
+              <div className="row" style={{ gap: 6 }}>
+                {SPOILER_SCOPES.map((s) => <button key={s} type="button" className={`opt ${scope === s ? 'on' : ''}`} onClick={() => setScope(s)}>{s}</button>)}
+              </div>
+            </div>
+          )}
+        </>
       )}
       {msg?.error && <p className="error" role="alert">{msg.error}</p>}
       {msg?.ok && <p className="success" role="status">{msg.ok}</p>}

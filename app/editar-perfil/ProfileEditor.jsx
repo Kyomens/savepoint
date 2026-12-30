@@ -5,9 +5,11 @@ import SubmitButton from '@/components/SubmitButton';
 import Cover from '@/components/Cover';
 import Avatar from '@/components/Avatar';
 import ImageCropper from '@/components/ImageCropper';
+import Icon from '@/components/Icons';
+import { StarIcon } from '@/components/Stars';
 import { getBrowserClient } from '@/lib/supabase/client';
-import { AVATAR_COLORS, BANNER_PRESETS, PROFILE_THEMES, AVATAR_FRAMES, bannerStyle, profileThemeVars, spotifyEmbed } from '@/lib/format';
-import { badgeName } from '@/lib/badges';
+import { AVATAR_COLORS, BANNER_PRESETS, PROFILE_THEMES, AVATAR_FRAMES, bannerStyle, themeProps, spotifyEmbed } from '@/lib/format';
+import { badgeHow } from '@/lib/badges';
 import { updateProfile } from './actions';
 
 const DICE_STYLES = [
@@ -27,7 +29,7 @@ async function uploadProfileImage(userId, blob, kind) {
 }
 
 function Lock({ requires }) {
-  return <span className="lock-tag" title={`Desbloqueie com a insígnia ${badgeName(requires)}`}>🔒 {badgeName(requires)}</span>;
+  return <span className="lock"><Icon name="lock" size={14} />{badgeHow(requires)}</span>;
 }
 
 function TopGamePicker({ top, setTop }) {
@@ -67,15 +69,15 @@ function TopGamePicker({ top, setTop }) {
 
   return (
     <div className="stack" style={{ gap: 12 }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 14, maxWidth: 480 }}>
+      <div className="slots">
         {top.map((g, i) => (
           <div key={i} className="stack" style={{ gap: 6 }}>
-            <button type="button" className={`top-slot ${slot === i ? 'on' : ''}`} onClick={() => setSlot(slot === i ? null : i)}
+            <button type="button" className={`slot ${slot === i ? 'on' : ''}`} onClick={() => setSlot(slot === i ? null : i)}
               aria-label={g ? `Trocar ${g.name}` : `Escolher favorito ${i + 1}`}>
-              {g ? <Cover game={g} /> : <span className="top-slot-empty">+</span>}
+              {g ? <Cover game={g} /> : <Icon name="plus" size={28} />}
             </button>
             {g && (
-              <button type="button" className="pill" style={{ minHeight: 28, padding: '2px 10px', justifyContent: 'center' }}
+              <button type="button" className="lk"
                 onClick={() => { const next = [...top]; next[i] = null; setTop(next); }}>
                 Remover
               </button>
@@ -84,19 +86,18 @@ function TopGamePicker({ top, setTop }) {
         ))}
       </div>
       {slot !== null && (
-        <div className="card stack" style={{ gap: 10, padding: 14 }}>
+        <div className="stack">
           <label className="form-label">
             Buscar jogo para o favorito {slot + 1}
-            <input className="field" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Digite o nome do jogo…" />
+            <input className="field" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nome do jogo" />
           </label>
-          {loading && <p className="muted small">Buscando…</p>}
-          {!loading && query.trim().length >= 2 && results.length === 0 && <p className="muted small">Nada encontrado. Tente o nome em inglês.</p>}
+          {loading && <p className="muted small">Procurando…</p>}
+          {!loading && query.trim().length >= 2 && results.length === 0 && <p className="muted small">Não achei. Tenta o nome em inglês.</p>}
           <div className="stack" style={{ gap: 6 }}>
             {results.map((r) => (
-              <button key={r.id} type="button" className="search-result" onClick={() => choose(r)}>
-                <Cover game={r} width={34} style={{ borderRadius: 4 }} />
-                <span style={{ fontWeight: 600 }}>{r.name}</span>
-                <span className="muted small">{r.release_year || ''}</span>
+              <button key={r.id} type="button" className="hit" onClick={() => choose(r)}>
+                <Cover game={r} width={40} alt={false} />
+                <span><b>{r.name}</b> <span className="muted small">{r.release_year || ''}</span></span>
               </button>
             ))}
           </div>
@@ -159,7 +160,7 @@ export default function ProfileEditor({ profile, topGames, artworks, earned, pla
   }
 
   return (
-    <form action={updateProfile} className="stack" style={{ gap: 22 }}>
+    <form action={updateProfile}>
       <input type="hidden" name="avatar_mode" value={avatar.mode} />
       <input type="hidden" name="avatar_url" value={avatar.url} />
       <input type="hidden" name="avatar_color" value={color} />
@@ -186,23 +187,20 @@ export default function ProfileEditor({ profile, topGames, artworks, earned, pla
       )}
 
       {/* ---------- Pré-visualização ---------- */}
-      <div className="card profile-themed" style={{ padding: 0, overflow: 'hidden', ...profileThemeVars(theme) }}>
-        <div style={{ height: 150, ...bannerStyle(bannerValue, bannerPos) }} />
-        <div className="row" style={{ padding: '0 20px 20px', gap: 16, alignItems: 'flex-end', marginTop: -44, flexWrap: 'nowrap' }}>
-          <span style={{ borderRadius: '50%', border: '4px solid var(--card)', display: 'inline-flex', flex: 'none', background: 'var(--card)' }}>
-            <Avatar profile={previewProfile} size={88} frame={frame || null} />
-          </span>
-          <div style={{ minWidth: 0, paddingBottom: 4 }}>
-            <p className="display" style={{ fontSize: 22, color: 'var(--strong)' }}>{displayName || profile?.username}</p>
-            <p className="muted small">@{profile?.username}</p>
+      <div className="themed" {...themeProps(theme)} style={{ ...themeProps(theme).style, minHeight: 0, border: '1px solid var(--line)' }}>
+        <div style={{ height: 130, ...bannerStyle(bannerValue, bannerPos) }} />
+        <div className="who" style={{ padding: '0 20px 20px', gap: 16, alignItems: 'flex-end', marginTop: -30 }}>
+          <span className="id-ring"><Avatar profile={previewProfile} size={84} frame={frame || null} /></span>
+          <div>
+            <p className="display ellipsis" style={{ fontSize: 40, lineHeight: 1.05 }}>{displayName || profile?.username}</p>
+            <p className="muted small">@{profile?.username} <span className="stars-row"><StarIcon /><StarIcon /><StarIcon /></span></p>
           </div>
-          <span className="btn btn-accent" style={{ marginLeft: 'auto', pointerEvents: 'none' }}>Seguir</span>
         </div>
       </div>
       {fileError && <p className="error" role="alert">{fileError}</p>}
 
       {/* ---------- Nome ---------- */}
-      <section className="card stack" style={{ gap: 16 }}>
+      <section className="fsec">
         <label className="form-label">
           Nome de exibição
           <input className="field" name="display_name" maxLength={40} value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder={profile?.username} />
@@ -216,8 +214,8 @@ export default function ProfileEditor({ profile, topGames, artworks, earned, pla
       </section>
 
       {/* ---------- Foto de perfil ---------- */}
-      <section className="card stack" style={{ gap: 14 }}>
-        <h2 style={{ fontSize: 17 }}>Foto de perfil</h2>
+      <section className="fsec">
+        <h2 className="h2">Foto de perfil</h2>
         <div className="row">
           <button type="button" className="btn" onClick={() => avatarFile.current?.click()}>Enviar foto</button>
           <input ref={avatarFile} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(e) => pickFile(e, 'avatar')} tabIndex={-1} />
@@ -228,42 +226,43 @@ export default function ProfileEditor({ profile, topGames, artworks, earned, pla
           <div className="row" role="radiogroup" aria-label="Cor do avatar">
             {AVATAR_COLORS.map((c) => (
               <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={`Cor ${c}`} onClick={() => setColor(c)}
-                className="swatch" style={{ background: c, border: 0, cursor: 'pointer', outline: color === c ? '3px solid var(--accent-text)' : 'none', outlineOffset: 2 }} />
+                className={`swatch ${color === c ? 'on' : ''}`} style={{ background: c }} />
             ))}
           </div>
         )}
         <div className="stack" style={{ gap: 10 }}>
           <div className="row" style={{ justifyContent: 'space-between' }}>
-            <span className="small" style={{ fontWeight: 600 }}>Avatar aleatório</span>
+            <b>Avatar aleatório</b>
             <div className="row" style={{ gap: 6 }}>
               {DICE_STYLES.map(([id, label]) => (
-                <button key={id} type="button" className={`pill ${diceStyle === id ? 'on' : ''}`} onClick={() => setDiceStyle(id)}>{label}</button>
+                <button key={id} type="button" className={`opt ${diceStyle === id ? 'on' : ''}`} onClick={() => setDiceStyle(id)}>{label}</button>
               ))}
-              <button type="button" className="pill" onClick={() => setRound((r) => r + 1)}>Gerar outros</button>
+              <button type="button" className="opt" onClick={() => setRound((r) => r + 1)}>Outros</button>
             </div>
           </div>
-          <div className="dice-grid">
+          <div className="dice">
             {seeds.map((seed) => {
               const url = diceUrl(diceStyle, seed);
               const on = avatar.mode === 'url' && avatar.url === url;
               return (
-                <button key={url} type="button" className={`dice-option ${on ? 'on' : ''}`} aria-pressed={on} aria-label="Escolher este avatar"
+                <button key={url} type="button" className={on ? 'on' : ''} aria-pressed={on} aria-label="Escolher este avatar"
                   onClick={() => setAvatar({ mode: 'url', url })}>
                   <img src={url} alt="" loading="lazy" style={{ imageRendering: diceStyle === 'pixel-art' ? 'pixelated' : 'auto' }} />
                 </button>
               );
             })}
           </div>
-          <p className="muted" style={{ fontSize: 12 }}>Avatares gerados pelo DiceBear.</p>
+          <p className="muted small">Desenhos do DiceBear.</p>
         </div>
         <div className="stack" style={{ gap: 8 }}>
-          <span className="small" style={{ fontWeight: 600 }}>Moldura (recompensa de insígnias)</span>
+          <b>Moldura</b>
+          <p className="muted small">Prêmio de quem participa. O cadeado diz o que falta fazer.</p>
           <div className="row" style={{ gap: 10 }}>
-            <button type="button" className={`frame-option ${!frame ? 'on' : ''}`} onClick={() => setFrame('')}>Sem moldura</button>
+            <button type="button" className={`opt ${!frame ? 'on' : ''}`} onClick={() => setFrame('')}>Sem moldura</button>
             {Object.entries(AVATAR_FRAMES).map(([id, f]) => {
               const ok = has(f.requires);
               return (
-                <button key={id} type="button" disabled={!ok} className={`frame-option ${frame === id ? 'on' : ''}`} onClick={() => setFrame(id)}>
+                <button key={id} type="button" disabled={!ok} className={`opt ${frame === id ? 'on' : ''}`} onClick={() => setFrame(id)}>
                   <span className={`frame-dot frame-${id}`} aria-hidden="true" />
                   {f.name}
                   {!ok && <Lock requires={f.requires} />}
@@ -275,8 +274,8 @@ export default function ProfileEditor({ profile, topGames, artworks, earned, pla
       </section>
 
       {/* ---------- Capa ---------- */}
-      <section className="card stack" style={{ gap: 14 }}>
-        <h2 style={{ fontSize: 17 }}>Capa do perfil</h2>
+      <section className="fsec">
+        <h2 className="h2">Capa do perfil</h2>
         <div className="row">
           <button type="button" className="btn" onClick={() => bannerFile.current?.click()}>Enviar imagem</button>
           <input ref={bannerFile} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(e) => pickFile(e, 'banner')} tabIndex={-1} />
@@ -284,27 +283,27 @@ export default function ProfileEditor({ profile, topGames, artworks, earned, pla
           <span className="muted small">Você escolhe a parte da imagem que aparece.</span>
         </div>
         <div className="stack" style={{ gap: 8 }}>
-          <span className="small" style={{ fontWeight: 600 }}>Cores prontas</span>
-          <div className="banner-grid">
+          <b>Cores prontas</b>
+          <div className="banners">
             {Object.keys(BANNER_PRESETS).map((id) => {
               const on = banner.mode === 'preset' && banner.value === `preset:${id}`;
               return (
-                <button key={id} type="button" className={`banner-option ${on ? 'on' : ''}`} aria-pressed={on} aria-label={`Capa ${id}`}
+                <button key={id} type="button" className={on ? 'on' : ''} aria-pressed={on} aria-label={`Capa ${id}`}
                   style={{ background: BANNER_PRESETS[id] }} onClick={() => setBanner({ mode: 'preset', value: `preset:${id}` })} />
               );
             })}
           </div>
         </div>
         <div className="stack" style={{ gap: 8 }}>
-          <span className="small" style={{ fontWeight: 600 }}>Arte dos seus jogos</span>
+          <b>Arte dos seus jogos</b>
           {artworks.length === 0 ? (
             <p className="muted small">Escolha seus favoritos abaixo ou marque jogos no site, e as artes deles aparecem aqui.</p>
           ) : (
-            <div className="banner-grid">
+            <div className="banners">
               {artworks.map((a) => {
                 const on = banner.mode === 'artwork' && banner.value === a.url;
                 return (
-                  <button key={a.url} type="button" className={`banner-option ${on ? 'on' : ''}`} aria-pressed={on} aria-label={`Arte de ${a.name}`} title={a.name}
+                  <button key={a.url} type="button" className={on ? 'on' : ''} aria-pressed={on} aria-label={`Arte de ${a.name}`} title={a.name}
                     style={{ backgroundImage: `url("${a.url}")`, backgroundSize: 'cover', backgroundPosition: 'center' }}
                     onClick={() => setBanner({ mode: 'artwork', value: a.url })} />
                 );
@@ -315,25 +314,23 @@ export default function ProfileEditor({ profile, topGames, artworks, earned, pla
         {bannerValue && !bannerValue.startsWith('preset:') && (
           <label className="row small" style={{ gap: 10, flexWrap: 'nowrap' }}>
             Posição vertical
-            <input type="range" min={0} max={100} value={bannerPos} onChange={(e) => setBannerPos(Number(e.target.value))} style={{ flex: 1, accentColor: 'var(--accent)' }} />
+            <input type="range" min={0} max={100} value={bannerPos} onChange={(e) => setBannerPos(Number(e.target.value))} style={{ flex: 1, accentColor: 'var(--text)' }} />
           </label>
         )}
       </section>
 
       {/* ---------- Tema ---------- */}
-      <section className="card stack" style={{ gap: 12 }}>
+      <section className="fsec">
         <div>
-          <h2 style={{ fontSize: 17 }}>Cores do perfil</h2>
-          <p className="muted small">Muda a cor de destaque e o fundo da sua página para quem visitar.</p>
+          <h2 className="h2">Cores do perfil</h2>
+          <p className="muted small">Pinta as estrelas, a estante e um pouco do fundo da sua página.</p>
         </div>
-        <div className="theme-grid">
+        <div className="themes">
           {Object.entries(PROFILE_THEMES).map(([id, t]) => {
             const ok = has(t.requires);
             return (
-              <button key={id} type="button" disabled={!ok} aria-pressed={theme === id} className={`theme-option ${theme === id ? 'on' : ''}`} onClick={() => setTheme(id)}>
-                <span className="theme-swatch" style={{ background: `radial-gradient(circle at 50% 0, ${t.glow.replace(/[\d.]+\)$/, '0.9)')}, transparent 70%), var(--field)` }}>
-                  <span style={{ background: t.accent }} />
-                </span>
+              <button key={id} type="button" disabled={!ok} aria-pressed={theme === id} className={theme === id ? 'on' : ''} onClick={() => setTheme(id)}>
+                <span className="theme-color" style={{ background: t.accent || 'var(--sel)' }} />
                 <span>{t.name}</span>
                 {!ok && <Lock requires={t.requires} />}
               </button>
@@ -343,18 +340,18 @@ export default function ProfileEditor({ profile, topGames, artworks, earned, pla
       </section>
 
       {/* ---------- Favoritos ---------- */}
-      <section className="card stack" style={{ gap: 12 }}>
+      <section className="fsec" id="favoritos">
         <div>
-          <h2 style={{ fontSize: 17 }}>Seus 3 favoritos</h2>
-          <p className="muted small">Ficam em destaque no topo do seu perfil. Clique num espaço e busque o jogo. Não precisa ter avaliado.</p>
+          <h2 className="h2">Seus 3 favoritos</h2>
+          <p className="muted small">Ficam no topo do seu perfil. O primeiro aparece maior.</p>
         </div>
         <TopGamePicker top={top} setTop={setTop} />
       </section>
 
       {/* ---------- Trilha sonora ---------- */}
-      <section className="card stack" style={{ gap: 12 }}>
+      <section className="fsec">
         <div className="row" style={{ justifyContent: 'space-between' }}>
-          <h2 style={{ fontSize: 17 }}>Trilha sonora do perfil</h2>
+          <h2 className="h2">Trilha sonora do perfil</h2>
           {!canSoundtrack && <Lock requires="platinador" />}
         </div>
         {!canSoundtrack ? (
@@ -364,7 +361,7 @@ export default function ProfileEditor({ profile, topGames, artworks, earned, pla
             <label className="form-label">
               Jogo platinado
               <select className="field" value={soundGame} onChange={(e) => setSoundGame(e.target.value)}>
-                <option value="">— nenhum —</option>
+                <option value="">Nenhum</option>
                 {platinumGames.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
               </select>
             </label>
@@ -382,7 +379,7 @@ export default function ProfileEditor({ profile, topGames, artworks, earned, pla
         )}
       </section>
 
-      <div className="row">
+      <div className="ln" style={{ paddingTop: 24, position: 'sticky', bottom: 0, background: 'var(--bg)', paddingBottom: 16 }}>
         <SubmitButton pendingText="Salvando…">Salvar perfil</SubmitButton>
       </div>
     </form>

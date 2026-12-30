@@ -25,7 +25,7 @@ export default function ThemeSetting() {
   return (
     <div className="row" role="radiogroup" aria-label="Tema do site" style={{ gap: 8 }}>
       {OPTIONS.map(([id, label]) => (
-        <button key={id} type="button" role="radio" aria-checked={value === id} className={`pill ${value === id ? 'on' : ''}`} onClick={() => choose(id)}>
+        <button key={id} type="button" role="radio" aria-checked={value === id} className={`opt ${value === id ? 'on' : ''}`} onClick={() => choose(id)}>
           {label}
         </button>
       ))}

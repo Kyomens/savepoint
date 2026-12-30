@@ -2,18 +2,20 @@ import Link from 'next/link';
 import Cover from '@/components/Cover';
 import { getSession } from '@/lib/supabase/server';
 import { searchGames, listGames } from '@/lib/igdb';
-import { SORTS, GENRES, PLATFORMS, formatDate } from '@/lib/format';
+import Avatar from '@/components/Avatar';
+import { SORTS, GENRES, PLATFORMS, PROFILE_FIELDS, formatDate, num } from '@/lib/format';
 import FilterBar from './FilterBar';
 
 export const metadata = { title: 'Jogos' };
 
 const PER_PAGE = 48;
 
-function badgeFor(sort, g) {
-  if (sort === 'critica') return g.critic_score ? `Crítica ${g.critic_score}` : null;
-  if (sort === 'savepoint') return g.avg_stars ? `★ ${Number(g.avg_stars).toFixed(1)}` : null;
-  if (sort === 'lancamentos' || sort === 'em-breve') return g.release_date ? formatDate(g.release_date) : null;
-  return null;
+// O que aparece embaixo do nome, conforme a ordem escolhida
+function detail(sort, g) {
+  if (sort === 'critica' && g.critic_score) return `Crítica ${Math.round(g.critic_score)}`;
+  if (sort === 'savepoint' && g.avg_stars) return `${num(g.avg_stars)} aqui`;
+  if ((sort === 'lancamentos' || sort === 'em-breve') && g.release_date) return formatDate(g.release_date);
+  return g.release_year || '';
 }
 
 async function savepointRanking(supabase, { genero, ano, page }) {
@@ -24,7 +26,7 @@ async function savepointRanking(supabase, { genero, ano, page }) {
   if (genre) q = q.contains('genres', [genre.en]);
   if (parseInt(ano, 10)) q = q.eq('release_year', parseInt(ano, 10));
   const { data, error } = await q;
-  if (error) throw new Error('O ranking do Savepoint ainda não está disponível. Rode a atualização do banco (atualizacao-01.sql).');
+  if (error) throw new Error('O ranking não carregou. Tenta de novo daqui a pouco.');
   const list = data || [];
   list.hasMore = list.length === PER_PAGE;
   return list;
@@ -38,6 +40,15 @@ export default async function JogosPage({ searchParams }) {
   const ano = searchParams?.ano || '';
   const page = Math.max(1, parseInt(searchParams?.pagina, 10) || 1);
   const filters = { genre: genero, platform: plataforma, year: ano, page, limit: PER_PAGE };
+
+  // Na busca do topo dá para achar gente também
+  let people = [];
+  const who = q.toLowerCase().replace(/^@/, '').replace(/[^\p{L}0-9._ ]/gu, '').trim();
+  if (who.length >= 2 && page === 1) {
+    const { supabase } = await getSession();
+    const { data } = await supabase.from('profiles').select(PROFILE_FIELDS).or(`username.ilike.%${who}%,display_name.ilike.%${who}%`).limit(6);
+    people = data || [];
+  }
 
   let games = [];
   let error = null;
@@ -67,34 +78,40 @@ export default async function JogosPage({ searchParams }) {
   };
 
   return (
-    <main className="container page stack" style={{ gap: 24 }}>
-      <h1 className="display" style={{ fontSize: 30 }}>Jogos</h1>
+    <main className="container page">
+      <h1 className="display title" style={{ marginBottom: 20 }}>Jogos</h1>
       <FilterBar q={q} ordem={ordem} genero={genero} plataforma={plataforma} ano={ano} />
-      <p className="label" style={{ margin: 0 }}>{parts.join(' · ')}{page > 1 ? ` · página ${page}` : ''}</p>
-      {ordem === 'savepoint' && !q && plataforma && <p className="muted small">O filtro de plataforma não se aplica ao ranking do Savepoint.</p>}
+      {people.length > 0 && (
+        <section className="row" style={{ gap: '12px 28px', paddingBottom: 24 }} aria-label="Pessoas encontradas">
+          <span className="muted">Pessoas:</span>
+          {people.map((p) => (
+            <Link key={p.id} href={`/u/${p.username}`} className="who"><Avatar profile={p} size={32} /><b>{p.display_name || p.username}</b></Link>
+          ))}
+        </section>
+      )}
+      <h2 className="h2" style={{ paddingBottom: 20 }}>{parts.join(', ')}{page > 1 ? `, página ${page}` : ''}</h2>
+      {ordem === 'savepoint' && !q && plataforma && <p className="muted small" style={{ paddingBottom: 16 }}>O filtro de plataforma não vale para as notas daqui.</p>}
       {error && <p className="error">{error}</p>}
       {!error && games.length === 0 && (
         <p className="empty">
-          {ordem === 'savepoint' ? 'Ainda não há jogos avaliados no Savepoint com esses filtros.' : 'Nenhum jogo encontrado. Tente outro nome ou menos filtros (em inglês costuma funcionar melhor).'}
+          {ordem === 'savepoint' && !q ? 'Ninguém deu nota para um jogo assim ainda.' : 'Não achei nenhum jogo. Tenta o nome em inglês ou tira algum filtro.'}
         </p>
       )}
-      <div className="cover-grid">
+      <div className="covers">
         {games.map((g) => (
-          <Link key={g.id} href={`/jogo/${g.slug}`} className="cover-item">
-            <Cover game={g} badge={q ? null : badgeFor(ordem, g)} />
-            <span className="poster-title">{g.name}</span>
-            <span className="muted small">{g.release_year || '—'}</span>
+          <Link key={g.id} href={`/jogo/${g.slug}`} className="tile">
+            <Cover game={g} alt={false} />
+            <span><b className="clamp2">{g.name}</b><span className="muted">{q ? g.release_year || '' : detail(ordem, g)}</span></span>
           </Link>
         ))}
       </div>
       {(page > 1 || games.hasMore) && (
-        <nav className="row" aria-label="Páginas" style={{ justifyContent: 'center', gap: 12 }}>
-          {page > 1 && <Link className="btn" href={pageHref(page - 1)}>← Anterior</Link>}
-          <span className="muted small">Página {page}</span>
-          {games.hasMore && <Link className="btn" href={pageHref(page + 1)}>Próxima →</Link>}
+        <nav className="row ln" aria-label="Páginas" style={{ marginTop: 40, paddingTop: 24 }}>
+          {page > 1 && <Link className="btn" href={pageHref(page - 1)}>Página {page - 1}</Link>}
+          {games.hasMore && <Link className="btn" href={pageHref(page + 1)}>Página {page + 1}</Link>}
         </nav>
       )}
-      <p className="muted small">Dados de jogos fornecidos pelo IGDB.com. “Nota da crítica” é a média de análises de veículos especializados reunida pelo IGDB.</p>
+      <p className="foot">Dados dos jogos: IGDB. A nota da crítica é a média de sites especializados reunida por eles.</p>
     </main>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 
-export default function CopyButton({ text, children = 'Copiar', className = 'btn btn-accent btn-block' }) {
+export default function CopyButton({ text, children = 'Copiar', className = 'btn' }) {
   const [done, setDone] = useState(false);
   async function copy() {
     const value = text || window.location.origin;

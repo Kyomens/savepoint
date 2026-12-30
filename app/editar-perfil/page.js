@@ -32,13 +32,13 @@ export default async function EditarPerfilPage({ searchParams }) {
   }
 
   return (
-    <main className="container page" style={{ maxWidth: 780 }}>
-      <div className="stack" style={{ gap: 22 }}>
-        <div className="row" style={{ justifyContent: 'space-between' }}>
-          <h1 className="display" style={{ fontSize: 28 }}>Editar perfil</h1>
-          <Link href={`/u/${profile?.username}`} className="muted small">Ver meu perfil →</Link>
+    <main className="container page narrow">
+      <div className="stack" style={{ gap: 20 }}>
+        <div className="top" style={{ paddingBottom: 0 }}>
+          <h1 className="display title">Editar perfil</h1>
+          <Link href={`/u/${profile?.username}`} className="link small">Ver meu perfil</Link>
         </div>
-        {searchParams?.bemvindo && <p className="success">Conta criada! Deixe seu perfil com a sua cara e depois comece a registrar seus jogos.</p>}
+        {searchParams?.bemvindo && <p className="success">Conta criada. Deixa o perfil com a sua cara e depois anota o primeiro jogo.</p>}
         {searchParams?.erro && <p className="error" role="alert">{searchParams.erro}</p>}
         <ProfileEditor
           profile={profile}

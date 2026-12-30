@@ -3,35 +3,36 @@ import { getSession } from '@/lib/supabase/server';
 import ThemeToggle from './ThemeToggle';
 import UserMenu from './UserMenu';
 import ChatDock from './ChatDock';
-import { LogoIcon, SearchIcon } from './Icons';
+import NoticeBell from './NoticeBell';
+import NavLinks from './NavLinks';
+import QuickLog from './QuickLog';
+import Icon from './Icons';
 
 export default async function Header() {
   const { profile } = await getSession();
   return (
     <>
       <header className="header">
-        <div className="container header-inner">
-          <span className="logo display">
-            <LogoIcon />
-            savepoint
-          </span>
-          <nav className="nav" aria-label="Principal">
-            <Link href="/">Início</Link>
-            <Link href="/jogos">Jogos</Link>
-            <Link href="/pessoas">Pessoas</Link>
-          </nav>
-          <div className="header-right">
-            <form action="/jogos" className="search" role="search">
-              <SearchIcon />
-              <input type="search" name="q" placeholder="Buscar jogos…" aria-label="Buscar jogos" />
+        <div className="container head">
+          <span className="logo">savepoint</span>
+          <NavLinks />
+          <div className="head-right">
+            <form action="/jogos" className="find" role="search">
+              <Icon name="search" size={18} />
+              <input type="search" name="q" placeholder="Buscar jogo ou pessoa" aria-label="Buscar jogo ou pessoa" />
             </form>
             <ThemeToggle />
             {profile ? (
-              <UserMenu profile={profile} />
+              <>
+                <NoticeBell />
+                <UserMenu profile={profile} />
+                <QuickLog />
+              </>
             ) : (
-              <Link href="/entrar" className="btn btn-accent" style={{ minHeight: 40, padding: '8px 16px' }}>
-                Entrar
-              </Link>
+              <>
+                <Link href="/entrar" className="btn btn-small">Entrar</Link>
+                <Link href="/cadastro" className="btn btn-accent main-btn">Criar conta</Link>
+              </>
             )}
           </div>
         </div>
