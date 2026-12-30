@@ -140,7 +140,7 @@ export default async function Home() {
                     <FollowButton targetId={p.id} following={false} path="/" className="btn btn-small" />
                   </div>
                 ))}
-                <p className="empty">Segue alguém pra ver aqui o que a pessoa anda jogando. <CopyButton className="lk on">Copiar link pra chamar um amigo</CopyButton></p>
+                <p className="empty">Segue alguém pra ver aqui o que a pessoa anda jogando. <CopyButton className="lk inline link">Copiar link pra chamar um amigo</CopyButton></p>
               </>
             )}
             {!user && (
